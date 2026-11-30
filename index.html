@@ -65,6 +65,13 @@
   button.danger:hover { background:#fdecea; }
   button:disabled { opacity:.5; cursor:wait; }
   .note { color:var(--mut); font-size:.9rem; margin-top:14px; }
+  .zy{line-height:1.9}
+  .zc{display:inline-flex;align-items:center;vertical-align:middle;margin-right:.12em}
+  .zp{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;margin-left:.05em;color:#8a5a00;font-weight:400;font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
+  .zp .zs{writing-mode:vertical-rl;text-orientation:upright;font-size:.44em;line-height:1.05;letter-spacing:0}
+  .zp .zn{font-size:.44em;line-height:.6}
+  .zw{display:inline-flex;align-items:flex-end}
+  .zw .zt{font-size:.44em;line-height:1;margin-left:.32em;margin-bottom:.35em}
 </style>
 </head>
 <body>
@@ -147,6 +154,7 @@
 <script src="questions.js"></script>
 <script src="hard.js"></script>
 <script src="roster.js"></script>
+<script src="zhuyin.js"></script>
 <script>
 (function () {
   "use strict";
@@ -197,6 +205,28 @@
     }
     kids.forEach(c => e.append(c));
     return e;
+  }
+  // 注音：1、2 年級題目以 <ruby> 標注音
+  const HAN = /[\u4e00-\u9fff]/;
+  function useZY() { return /^[12]/.test(grade) && window.ZY; }
+  function zy(text) {
+    const t = String(text), z = useZY() && window.ZY[t];
+    if (!z) return t;
+    const ps = z.split(' '), f = document.createElement('span'); let k = 0;
+    f.className = 'zy';
+    for (const ch of t) {
+      if (HAN.test(ch) && k < ps.length) {
+        let p = ps[k++], dot = '', tone = '';
+        if (p[0] === '˙') { dot = '˙'; p = p.slice(1); }
+        if (/[ˊˇˋ]$/.test(p)) { tone = p.slice(-1); p = p.slice(0, -1); }
+        const col = el('span', { class: 'zp' });
+        if (dot) col.append(el('span', { class: 'zn' }, dot));
+        col.append(el('span', { class: 'zw' }, el('span', { class: 'zs' }, p), el('span', { class: 'zt' }, tone)));
+        f.append(el('span', { class: 'zc' }, ch, col));
+      }
+      else f.append(ch);
+    }
+    return f;
   }
 
   // ---------- 登入 / 首頁 ----------
@@ -306,13 +336,13 @@
     $('u-title').append(el('span', { class: 'badge' }, grade), isHard ? el('span', { class: 'badge hard' }, '難題') : '', unit.unit);
     const list = $('q-list'); list.textContent = '';
     items.forEach((it, i) => {
-      const card = el('div', { class: 'q' }, el('h4', null, '第 ' + (i + 1) + ' 題　[' + it.type + ']'), el('div', { class: 'qt' }, it.q));
+      const card = el('div', { class: 'q' }, el('h4', null, '第 ' + (i + 1) + ' 題　[' + it.type + ']'), el('div', { class: 'qt' }, zy(it.q)));
       if (it.type === '選擇') {
         it.opts.forEach((o, j) => {
           const lab = el('label', { class: 'opt' });
           const r = el('input', { type: 'radio', name: 'a' + i, value: String(j) });
           r.onchange = () => { card.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); lab.classList.add('sel'); progress(); };
-          lab.append(r, String.fromCharCode(65 + j) + '． ' + o.t);
+          lab.append(r, String.fromCharCode(65 + j) + '． ', zy(o.t));
           card.append(lab);
         });
       } else {
@@ -387,7 +417,7 @@
       details.push({ no: i + 1, type: it.type, q: it.q, ua: shown, ca: correct, ok: ok ? 1 : 0, concept: it.concept, misc: mis });
       const rv = el('div', { class: 'rv ' + (ok ? 'ok' : 'no') },
         el('b', null, (ok ? '✅ 正確' : '❌ 錯誤') + '　第 ' + (i + 1) + ' 題'), el('span', { class: 'tag' }, it.concept ? '　概念：' + it.concept : ''),
-        el('div', null, it.q));
+        el('div', null, zy(it.q)));
       if (!ok) rv.append(el('div', null, '你的答案：' + shown));
       rv.append(el('div', null, '正解：', el('b', null, correct)));
       if (mis) rv.append(el('div', { class: 'mis' }, '可能的迷思：' + mis));
