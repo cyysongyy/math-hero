@@ -346,7 +346,10 @@
           card.append(lab);
         });
       } else {
-        const inp = el('input', { type: 'text', id: 'a' + i, autocomplete: 'off', placeholder: '在這裡輸入答案' });
+        const inp = el('input', { type: 'text', id: 'a' + i, name: 'ans-' + Math.random().toString(36).slice(2), autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', 'data-lpignore': 'true', 'data-form-type': 'other', readonly: '', placeholder: '在這裡輸入答案' });
+        inp.addEventListener('focus', () => inp.removeAttribute('readonly'));
+        inp.addEventListener('pointerdown', () => inp.removeAttribute('readonly'));
+        inp.addEventListener('input', () => { if (/https?:\/\/|www\./i.test(inp.value)) inp.value = ''; });
         inp.oninput = progress;
         card.append(inp, el('div', { class: 'hint' }, '💡 ' + it.hint));
       }
