@@ -11,10 +11,9 @@
  *        var _t = teacherRoute_(e); if (_t) return _t;
  *    按儲存。
  * 4. 上方函式選單選「建立班級密碼」→ 按「執行」（第一次會要求授權，按允許）。
- *    試算表會多一個「班級密碼」分頁，預設密碼：一年級 001、二年級 002 …… 六年級 006，
- *    「全校」一組 6 位數給校長。導師可以在後台按「修改密碼」改成自己的密碼。
- *    老師忘記密碼：把那一班「老師密碼」那格清空，就會恢復成預設密碼。
- *    想直接改預設密碼：改「預設密碼」那一欄即可。
+ *    試算表會多一個「班級密碼」分頁，每班（含「全校」）預設密碼都是 001。
+ *    老師第一次用 001 登入時，系統會要求設定自己的密碼，之後就用自己的密碼。
+ *    老師忘記密碼：把那一班「老師自訂密碼」那格清空，就恢復成 001，重新設定。
  * 5. 右上「部署」→「管理部署作業」→ 鉛筆圖示 → 版本選「新版本」→「部署」。
  *    （網址不會變，學生端不用改。）
  ******************************************************************/
@@ -55,7 +54,7 @@ function teacherRow_(sh, cls) {
   }
   return null;
 }
-// 驗證：老師自訂過密碼 → 比對自訂密碼；沒有 → 比對預設密碼
+// 驗證：老師自訂過密碼 → 比對自訂密碼；還沒自訂 → 比對預設密碼 001，並要求先設定自己的密碼
 function teacherAuth_(cls, pw) {
   if (!cls || !pw) return { ok: false, err: 'denied' };
   var cache = CacheService.getScriptCache(), key = 'tfail_' + cls, fails = Number(cache.get(key) || 0);
@@ -65,7 +64,7 @@ function teacherAuth_(cls, pw) {
   var row = teacherRow_(sh, cls), res = null;
   if (row) {
     if (row.hash) { if (teacherHash_(cls, pw) === row.hash) res = { ok: true, mustSet: false, sh: sh, row: row }; }
-    else if (row.code && pw === row.code) res = { ok: true, mustSet: false, sh: sh, row: row };
+    else if (row.code && pw === row.code) res = { ok: true, mustSet: true, sh: sh, row: row };
   }
   if (!res) { cache.put(key, String(fails + 1), 600); return { ok: false, err: 'denied' }; }
   cache.remove(key);
@@ -79,6 +78,7 @@ function teacherSetPw_(body) {
   try {
     var auth = teacherAuth_(cls, oldpw);
     if (!auth.ok) return auth;
+    if (np === auth.row.code) return { ok: false, err: 'same' };
     auth.sh.getRange(auth.row.r, 3, 1, 3).setValues([[teacherHash_(cls, np), '老師已改成自訂密碼（清空這格＝恢復預設密碼）', new Date()]]);
     return { ok: true };
   } finally { lock.releaseLock(); }
@@ -140,13 +140,11 @@ function 建立班級密碼() {
     });
   }
   classes.push('全校');
-  var G = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
   classes.forEach(function (c) {
-    var code = c === '全校' ? String(Math.floor(100000 + Math.random() * 900000)) : (G[c.charAt(0)] ? '00' + G[c.charAt(0)] : String(Math.floor(100 + Math.random() * 900)));
-    var note = c === '全校' ? '校長／教務處：可看全校' : c + ' 導師（預設密碼，可在後台修改）';
+    var code = '001';
+    var note = (c === '全校' ? '校長／教務處：可看全校' : c + ' 導師') + '（預設 001，第一次登入要設定自己的密碼）';
     var row = teacherRow_(sh, c);
     if (!row) { sh.appendRow([c, '', '', note, new Date()]); row = teacherRow_(sh, c); }
-    else if (c === '全校' && row.code) return;
     sh.getRange(row.r, 2).setNumberFormat('@').setValue(code);
   });
   SpreadsheetApp.flush();

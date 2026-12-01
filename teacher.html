@@ -53,10 +53,10 @@
     <div id="cls-wrap"><label for="cls">班級</label>
     <select id="cls"></select></div>
     <label for="pw">密碼</label>
-    <input id="pw" type="password" autocomplete="current-password" inputmode="numeric" placeholder="例如一年級 001、二年級 002">
+    <input id="pw" type="password" autocomplete="current-password" placeholder="第一次登入請輸入 001">
     <div class="row" style="margin-top:16px"><button class="pri" id="go">進入後台</button><a href="index.html" style="margin-left:auto;color:var(--gd)">← 回數學英雄傳</a></div>
     <div class="msg" id="msg"></div>
-    <p class="hint">預設密碼：一年級 001、二年級 002 …… 六年級 006。進入後台後可以按「🔑 修改密碼」改成自己的密碼；忘記自訂密碼請找教務處恢復預設。輸錯 5 次會鎖 10 分鐘。</p>
+    <p class="hint">第一次登入：密碼輸入 001，系統會請你設定自己的密碼，之後就用自己的密碼登入。忘記密碼請找教務處恢復成 001。輸錯 5 次會鎖 10 分鐘。</p>
   </div>
 
   <div id="v-setpw" class="box login hidden">
@@ -151,7 +151,7 @@
     $('cls').value = fixed; $('cls-wrap').classList.add('hidden');
     $('lg-title').textContent = '👩‍🏫 ' + (fixed === '全校' ? '全校' : fixed) + '　數學英雄傳後台';
     document.title = (fixed === '全校' ? '全校' : fixed) + '｜數學英雄傳後台';
-    $('pw').placeholder = '請輸入密碼';
+    $('pw').placeholder = '第一次登入請輸入 001';
     setTimeout(() => $('pw').focus(), 50);
   } else {
     try { const last = localStorage.getItem('mh_t_cls'); if (last) $('cls').value = last; } catch (e) { /* 忽略 */ }
@@ -188,7 +188,7 @@
   function openSetPw(cls, oldpw, first) {
     sp = { cls, oldpw, first };
     $('sp-title').textContent = first ? '第一次登入：設定自己的密碼' : '修改密碼';
-    $('sp-sub').textContent = (cls === '全校' ? '全校（校長／教務處）' : cls) + (first ? '　開通碼正確！請設定之後要用的密碼，開通碼就會作廢。' : '');
+    $('sp-sub').textContent = (cls === '全校' ? '全校（校長／教務處）' : cls) + (first ? '　第一次登入，請設定你自己的密碼（不能是 001），之後就用這組密碼登入。' : '');
     $('np1').value = ''; $('np2').value = ''; $('sp-msg').textContent = '';
     ['v-login', 'v-dash'].forEach(v => $(v).classList.add('hidden')); $('v-setpw').classList.remove('hidden');
     $('np1').focus();
@@ -197,6 +197,7 @@
   $('sp-go').onclick = async () => {
     const a = $('np1').value.trim(), b = $('np2').value.trim(), m = $('sp-msg');
     if (a.length < 3) { m.textContent = '密碼至少要 3 個字。'; return; }
+    if (a === '001') { m.textContent = '新密碼不能是 001，請換一組。'; return; }
     if (a !== b) { m.textContent = '兩次輸入的密碼不一樣。'; return; }
     $('sp-go').disabled = true; m.style.color = 'var(--mut)'; m.textContent = '儲存中…';
     let res;
@@ -205,7 +206,7 @@
       const t = (await r.text()).trim(); try { res = JSON.parse(t); } catch (e) { res = { ok: false, err: 'old' }; }
     } catch (e) { res = { ok: false, err: 'net' }; }
     $('sp-go').disabled = false; m.style.color = '';
-    if (!res.ok) { m.textContent = { short: '密碼至少要 3 個字。', denied: '原本的密碼不對，請重新登入。', locked: '輸錯太多次，請 10 分鐘後再試。', net: '連不到後台，請稍後再試。', old: '後台還沒開通這個功能，請通知教務處更新 Apps Script。' }[res.err] || '發生錯誤，請稍後再試。'; return; }
+    if (!res.ok) { m.textContent = { short: '密碼至少要 3 個字。', same: '新密碼不能是 001，請換一組。', denied: '原本的密碼不對，請重新登入。', locked: '輸錯太多次，請 10 分鐘後再試。', net: '連不到後台，請稍後再試。', old: '後台還沒開通這個功能，請通知教務處更新 Apps Script。' }[res.err] || '發生錯誤，請稍後再試。'; return; }
     alert('✅ 密碼改好了！之後請用新密碼登入。');
     $('v-setpw').classList.add('hidden');
     $('cls').value = sp.cls; $('pw').value = a; $('v-login').classList.remove('hidden');
