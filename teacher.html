@@ -17,7 +17,17 @@
   button { font:inherit; font-size:1rem; cursor:pointer; border:2px solid var(--g); background:#fff; color:var(--gd); padding:8px 16px; border-radius:999px; }
   button.pri { background:var(--g); color:#fff; }
   .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-  .login { max-width:420px; margin:40px auto; }
+  .login { max-width:440px; margin:40px auto; padding:0; overflow:hidden; }
+  .login .lhead { background:linear-gradient(135deg,#1e7e34,#28a745 60%,#5cd17a); color:#fff; padding:26px 26px 22px; }
+  .login .lhead h1 { color:#fff; margin:0; font-size:1.6rem; }
+  .login .lhead .sub { color:rgba(255,255,255,.9); margin:4px 0 0; }
+  .login .lbody { padding:8px 26px 24px; }
+  .login .lfoot { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; padding-top:14px; border-top:1px dashed #d5e4da; }
+  .pillbtn { display:inline-flex; align-items:center; gap:6px; text-decoration:none; border:2px solid #cfe7d6; background:#fff; color:var(--gd); padding:6px 14px; border-radius:999px; font-size:.92rem; }
+  .pillbtn:hover { border-color:var(--g); background:#eef8f1; }
+  .note { background:#f7faf8; border-radius:12px; padding:10px 14px; color:var(--mut); font-size:.88rem; margin-top:14px; }
+  .login button.pri { width:100%; padding:12px; font-size:1.1rem; margin-top:18px; }
+  #sp-cancel { width:100%; padding:10px; }
   .login label { display:block; margin:12px 0 6px; font-weight:700; }
   .login select, .login input { width:100%; }
   .msg { color:var(--bad); min-height:1.4em; margin-top:10px; }
@@ -55,28 +65,33 @@
 <body>
 <div class="wrap">
   <div id="v-login" class="box login">
-    <h1 id="lg-title">👩‍🏫 老師班級後台</h1>
-    <p class="sub">數學英雄傳：看自己班上的作答情形</p>
-    <div id="cls-wrap"><label for="cls">班級</label>
-    <select id="cls"></select></div>
-    <label for="pw">密碼</label>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="第一次登入請輸入 001">
-    <div class="row" style="margin-top:16px"><button class="pri" id="go">進入後台</button><a href="teacher-guide.html" style="margin-left:auto;color:var(--gd)">📺 教學影片</a><a href="index.html" style="color:var(--gd)">← 回數學英雄傳</a></div>
-    <div class="msg" id="msg"></div>
-    <p class="hint">第一次登入：密碼輸入 001，系統會請你設定自己的密碼，之後就用自己的密碼登入。忘記密碼請找教務處恢復成 001。輸錯 5 次會鎖 10 分鐘。</p>
+    <div class="lhead">
+      <h1 id="lg-title">👩‍🏫 老師班級後台</h1>
+      <p class="sub">數學英雄傳｜看自己班上的作答情形與迷思概念</p>
+    </div>
+    <div class="lbody">
+      <div id="cls-wrap"><label for="cls">班級</label>
+      <select id="cls"></select></div>
+      <label for="pw">密碼</label>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="第一次登入請輸入 001">
+      <button class="pri" id="go">進入後台</button>
+      <div class="msg" id="msg"></div>
+      <div class="note">🔑 第一次登入輸入 <b>001</b>，再設定自己的密碼。忘記密碼請找教務處恢復成 001。輸錯 5 次會鎖 10 分鐘。</div>
+      <div class="lfoot"><a class="pillbtn" href="teacher-guide.html">📺 教學影片</a><a class="pillbtn" href="index.html">🚀 回數學英雄傳</a></div>
+    </div>
   </div>
 
   <div id="v-setpw" class="box login hidden">
-    <h1>🔑 <span id="sp-title">設定自己的密碼</span></h1>
-    <p class="sub" id="sp-sub"></p>
+    <div class="lhead"><h1>🔑 <span id="sp-title">設定自己的密碼</span></h1>
+    <p class="sub" id="sp-sub"></p></div><div class="lbody">
     <label for="np1">新密碼（至少 3 個字，英文或數字都可以）</label>
     <input id="np1" type="password" autocomplete="new-password">
     <label for="np2">再輸入一次新密碼</label>
     <input id="np2" type="password" autocomplete="new-password">
     <div class="row" style="margin-top:16px"><button class="pri" id="sp-go">儲存密碼</button><button id="sp-cancel">取消</button></div>
     <div class="msg" id="sp-msg"></div>
-    <p class="hint">密碼會加密保存在學校的試算表裡，教務處也看不到你的密碼。請不要和學生的帳號共用。</p>
-  </div>
+    <p class="note">密碼會加密保存在學校的試算表裡，教務處也看不到你的密碼。請不要和學生的帳號共用。</p>
+  </div></div>
 
   <div id="v-dash" class="hidden">
     <div class="row noprint" style="justify-content:space-between">

@@ -61,6 +61,30 @@
   .qr-label { font-size:.9rem; color:#14397a; font-weight:600; margin-top:6px; }
   .qr-url { font-size:.8rem; color:var(--mut); word-break:break-all; }
   @media print { .qr-box img { width:260px; height:260px; } }
+  /* ---- 登入頁美化 ---- */
+  #v-login { padding:0; overflow:hidden; }
+  .hero { background:linear-gradient(135deg,#1e7e34 0%,#28a745 55%,#5cd17a 100%); color:#fff; padding:30px 28px 26px; position:relative; }
+  .hero::after { content:"➕ ➖ ✖️ ➗"; position:absolute; right:22px; top:18px; font-size:1.1rem; opacity:.35; letter-spacing:6px; }
+  .hero .hero-rocket { font-size:3rem; line-height:1; display:inline-block; animation:bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-6px) } }
+  .hero-rocket { display:block; } .hero h1 { color:#fff; font-size:2.3rem; margin:6px 0 4px; letter-spacing:2px; }
+  .hero .hero-tag { display:inline-block; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.45); padding:3px 14px; border-radius:999px; font-size:1rem; }
+  .login-body { display:grid; grid-template-columns:200px 1fr; gap:26px; padding:26px 28px 8px; align-items:center; text-align:left; }
+  .login-body .qr-box { margin:0; text-align:center; }
+  .steps { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; padding:0; list-style:none; }
+  .steps li { background:#eef8f1; color:var(--gd); border-radius:999px; padding:5px 14px; font-weight:700; font-size:.98rem; }
+  .steps li b { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--g); color:#fff; font-size:.8rem; margin-right:6px; }
+  .login-body .hint { margin:12px 0 0; font-size:.9rem; }
+  .login-body .qr-url { font-size:.72rem; }
+  #v-login .roster { margin-bottom:6px; }
+  #v-login #p-class { font-size:1.25rem; padding:14px 16px; border-width:3px; border-color:#9fd8ae; background:#fbfffc; font-weight:700; color:var(--gd); cursor:pointer; }
+  #v-login .roster { margin:0 28px; }
+  .teacher-bar { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; align-items:center; margin-top:22px; padding:16px 20px; background:#f7faf8; border-top:1px dashed #d5e4da; }
+  .teacher-bar span { color:var(--mut); font-size:.9rem; margin-right:4px; }
+  .pillbtn { display:inline-flex; align-items:center; gap:6px; text-decoration:none; border:2px solid #cfe7d6; background:#fff; color:var(--gd); padding:7px 16px; border-radius:999px; font-size:.98rem; font-family:inherit; cursor:pointer; transition:all .15s; }
+  .pillbtn:hover { border-color:var(--g); background:#eef8f1; transform:translateY(-1px); }
+  .pillbtn:focus-visible { outline:3px solid #9fd8ae; outline-offset:2px; }
+  @media (max-width:640px) { .login-body { grid-template-columns:1fr; text-align:center; } .steps { justify-content:center; } .hero h1 { font-size:1.8rem; } .hero::after { display:none; } }
   button.danger { border-color:#c0392b; color:#c0392b; }
   button.danger:hover { background:#fdecea; }
   button:disabled { opacity:.5; cursor:wait; }
@@ -88,20 +112,27 @@
 <div class="wrap">
 
   <div id="v-login" class="box center">
-    <h1>🚀 數學國小 1–6 全年級　數學英雄傳</h1>
-    <p class="hint">先選班級，再點選自己的座號和姓名開始闖關。成績會記錄給老師。每次開啟都需要重新選擇。</p>
-    <div class="qr-box">
-      <img src="qr.svg" alt="掃描 QR Code 進入數學英雄傳" width="150" height="150">
-      <div class="qr-label">📱 掃描 QR Code 快速進入</div>
-      <div class="qr-url" id="qr-url"></div>
+    <div class="hero">
+      <span class="hero-rocket">🚀</span>
+      <h1>數學英雄傳</h1>
+      <span class="hero-tag">國小 1–6 全年級　數學闖關</span>
     </div>
-    <div class="row">
-      <select id="p-class">
-        <option value="" disabled selected>選擇班級</option>
-      </select>
+    <div class="login-body">
+      <div class="qr-box">
+        <img src="qr.svg" alt="掃描 QR Code 進入數學英雄傳" width="150" height="150">
+        <div class="qr-label">📱 掃描 QR Code 快速進入</div>
+        <div class="qr-url" id="qr-url"></div>
+      </div>
+      <div>
+        <ul class="steps"><li><b>1</b>選班級</li><li><b>2</b>點自己的座號姓名</li><li><b>3</b>開始闖關！</li></ul>
+        <select id="p-class">
+          <option value="" disabled selected>👉 請選擇班級</option>
+        </select>
+        <p class="hint">成績會記錄給老師。每次開啟都需要重新選擇。</p>
+      </div>
     </div>
     <div id="roster" class="roster hidden"></div>
-    <div style="margin-top:16px"><a class="linkbtn" href="guide.html">📺 老師使用說明</a><a class="linkbtn" href="teacher.html">👩‍🏫 老師班級後台</a><button class="linkbtn" id="btn-settings">⚙ 設定</button></div>
+    <div class="teacher-bar"><span>老師專區</span><a class="pillbtn" href="guide.html">📺 使用說明</a><a class="pillbtn" href="teacher.html">👩‍🏫 班級後台</a><button class="pillbtn" id="btn-settings">⚙ 設定</button></div>
   </div>
 
   <div id="v-home" class="box hidden">
