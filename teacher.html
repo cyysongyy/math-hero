@@ -52,11 +52,23 @@
     <p class="sub">數學英雄傳：看自己班上的作答情形</p>
     <label for="cls">班級</label>
     <select id="cls"></select>
-    <label for="pw">班級密碼</label>
-    <input id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="6 位數密碼">
+    <label for="pw">密碼</label>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="自己的密碼（第一次請輸入開通碼）">
     <div class="row" style="margin-top:16px"><button class="pri" id="go">進入後台</button><a href="index.html" style="margin-left:auto;color:var(--gd)">← 回數學英雄傳</a></div>
     <div class="msg" id="msg"></div>
-    <p class="hint">密碼由教務處（或校長）提供，一班一組。輸錯 5 次會鎖 10 分鐘。</p>
+    <p class="hint">第一次登入：輸入教務處給的 6 位數「開通碼」，系統會請你設定自己的密碼，之後就用自己的密碼登入。忘記密碼請找教務處重設。輸錯 5 次會鎖 10 分鐘。</p>
+  </div>
+
+  <div id="v-setpw" class="box login hidden">
+    <h1>🔑 <span id="sp-title">設定自己的密碼</span></h1>
+    <p class="sub" id="sp-sub"></p>
+    <label for="np1">新密碼（至少 6 個字，英文或數字都可以）</label>
+    <input id="np1" type="password" autocomplete="new-password">
+    <label for="np2">再輸入一次新密碼</label>
+    <input id="np2" type="password" autocomplete="new-password">
+    <div class="row" style="margin-top:16px"><button class="pri" id="sp-go">儲存密碼</button><button id="sp-cancel">取消</button></div>
+    <div class="msg" id="sp-msg"></div>
+    <p class="hint">密碼會加密保存在學校的試算表裡，教務處也看不到你的密碼。請不要和學生的帳號共用。</p>
   </div>
 
   <div id="v-dash" class="hidden">
@@ -66,6 +78,7 @@
         <button id="refresh">🔄 重新整理</button>
         <button id="csv">⬇ 匯出 Excel(CSV)</button>
         <button id="print">🖨 列印</button>
+        <button id="chpw">🔑 修改密碼</button>
         <button id="logout">登出</button>
       </div>
     </div>
@@ -142,6 +155,7 @@
     $('go').disabled = true; $('msg').style.color = 'var(--mut)'; $('msg').textContent = '讀取中，請稍候…';
     const res = await fetchReport(cls, pw);
     $('go').disabled = false; $('msg').style.color = '';
+    if (!res.ok && res.err === 'mustset') { $('msg').textContent = ''; openSetPw(cls, pw, true); return; }
     if (!res.ok) {
       $('msg').textContent = { denied: '❌ 密碼不對。', locked: '⛔ 輸錯太多次，請 10 分鐘後再試。', nopw: '後台還沒建立「班級密碼」，請通知教務處。', net: '連不到後台，請檢查網路後再試。', old: '後台還沒開通老師查詢功能，請通知教務處更新 Apps Script。' }[res.err] || ('發生錯誤：' + (res.msg || res.err));
       return;
@@ -152,6 +166,36 @@
     $('v-login').classList.add('hidden'); $('v-dash').classList.remove('hidden');
   }
   $('go').onclick = login;
+  // 設定／修改密碼
+  let sp = null;
+  function openSetPw(cls, oldpw, first) {
+    sp = { cls, oldpw, first };
+    $('sp-title').textContent = first ? '第一次登入：設定自己的密碼' : '修改密碼';
+    $('sp-sub').textContent = (cls === '全校' ? '全校（校長／教務處）' : cls) + (first ? '　開通碼正確！請設定之後要用的密碼，開通碼就會作廢。' : '');
+    $('np1').value = ''; $('np2').value = ''; $('sp-msg').textContent = '';
+    ['v-login', 'v-dash'].forEach(v => $(v).classList.add('hidden')); $('v-setpw').classList.remove('hidden');
+    $('np1').focus();
+  }
+  $('sp-cancel').onclick = () => { $('v-setpw').classList.add('hidden'); $(sp && !sp.first && data ? 'v-dash' : 'v-login').classList.remove('hidden'); };
+  $('sp-go').onclick = async () => {
+    const a = $('np1').value.trim(), b = $('np2').value.trim(), m = $('sp-msg');
+    if (a.length < 6) { m.textContent = '密碼至少要 6 個字。'; return; }
+    if (a !== b) { m.textContent = '兩次輸入的密碼不一樣。'; return; }
+    if (/^(\d)\1+$/.test(a) || a === '123456' || a === '654321') { m.textContent = '這個密碼太好猜了，請換一個。'; return; }
+    $('sp-go').disabled = true; m.style.color = 'var(--mut)'; m.textContent = '儲存中…';
+    let res;
+    try {
+      const r = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'setpw', cls: sp.cls, pw: sp.oldpw, newpw: a }) });
+      const t = (await r.text()).trim(); try { res = JSON.parse(t); } catch (e) { res = { ok: false, err: 'old' }; }
+    } catch (e) { res = { ok: false, err: 'net' }; }
+    $('sp-go').disabled = false; m.style.color = '';
+    if (!res.ok) { m.textContent = { short: '密碼至少要 6 個字。', same: '新密碼不能和開通碼一樣。', denied: '原本的密碼不對，請重新登入。', locked: '輸錯太多次，請 10 分鐘後再試。', net: '連不到後台，請稍後再試。', old: '後台還沒開通這個功能，請通知教務處更新 Apps Script。' }[res.err] || '發生錯誤，請稍後再試。'; return; }
+    alert('✅ 密碼設定好了！之後請用新密碼登入。');
+    $('v-setpw').classList.add('hidden');
+    $('cls').value = sp.cls; $('pw').value = a; $('v-login').classList.remove('hidden');
+    login();
+  };
+  $('chpw').onclick = () => { if (cred) openSetPw(cred.cls, cred.pw, false); };
   $('pw').onkeydown = e => { if (e.key === 'Enter') login(); };
   $('logout').onclick = () => { cred = null; data = null; $('pw').value = ''; $('msg').textContent = ''; $('v-dash').classList.add('hidden'); $('v-login').classList.remove('hidden'); };
   $('refresh').onclick = async () => { if (!cred) return; $('refresh').disabled = true; const r = await fetchReport(cred.cls, cred.pw); $('refresh').disabled = false; if (r.ok) { data = r; render(); } else alert('重新整理失敗，請稍後再試。'); };

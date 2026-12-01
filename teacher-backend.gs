@@ -11,7 +11,11 @@
  *        var _t = teacherRoute_(e); if (_t) return _t;
  *    按儲存。
  * 4. 上方函式選單選「建立班級密碼」→ 按「執行」（第一次會要求授權，按允許）。
- *    試算表會多一個「班級密碼」分頁，每班一組 6 位數密碼，「全校」那組給校長。
+ *    試算表會多一個「班級密碼」分頁，每班一組 6 位數「開通碼」，「全校」那組給校長。
+ *    把開通碼交給導師：導師第一次登入後台時用開通碼，系統會請他設定自己的密碼，
+ *    設定好之後開通碼就作廢，之後都用自己的密碼登入（教務處也看不到老師的密碼）。
+ *    老師忘記密碼：把那一班「老師密碼」那格清空，再執行一次「建立班級密碼」，
+ *    會產生新的開通碼。
  * 5. 右上「部署」→「管理部署作業」→ 鉛筆圖示 → 版本選「新版本」→「部署」。
  *    （網址不會變，學生端不用改。）
  ******************************************************************/
@@ -29,27 +33,61 @@ function teacherSS_() {
 function teacherRoute_(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return null; }
-  if (!body || body.action !== 'report') return null;
+  if (!body || (body.action !== 'report' && body.action !== 'setpw')) return null;
   var out;
-  try { out = teacherReport_(body); } catch (err) { out = { ok: false, err: 'error', msg: String(err) }; }
+  try { out = body.action === 'setpw' ? teacherSetPw_(body) : teacherReport_(body); } catch (err) { out = { ok: false, err: 'error', msg: String(err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+
+// 欄位：A 班級、B 開通碼、C 老師密碼（加密後）、D 說明、E 更新時間
+function teacherHash_(cls, pw) {
+  var props = PropertiesService.getScriptProperties(), salt = props.getProperty('T_SALT');
+  if (!salt) { salt = Utilities.getUuid(); props.setProperty('T_SALT', salt); }
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + cls + '|' + pw, Utilities.Charset.UTF_8);
+  return d.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function teacherRow_(sh, cls) {
+  var v = sh.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) if (String(v[i][0]).trim() === cls) return { r: i + 1, code: String(v[i][1]).trim(), hash: String(v[i][2]).trim() };
+  return null;
+}
+// 驗證：已設定老師密碼 → 比對密碼；還沒設定 → 比對開通碼（mustSet）
+function teacherAuth_(cls, pw) {
+  if (!cls || !pw) return { ok: false, err: 'denied' };
+  var cache = CacheService.getScriptCache(), key = 'tfail_' + cls, fails = Number(cache.get(key) || 0);
+  if (fails >= 5) return { ok: false, err: 'locked' };
+  var sh = teacherSS_().getSheetByName(TEACHER_PW_SHEET);
+  if (!sh) return { ok: false, err: 'nopw' };
+  var row = teacherRow_(sh, cls), res = null;
+  if (row) {
+    if (row.hash) { if (teacherHash_(cls, pw) === row.hash) res = { ok: true, mustSet: false, sh: sh, row: row }; }
+    else if (row.code && row.code.length >= 6 && pw === row.code) res = { ok: true, mustSet: true, sh: sh, row: row };
+  }
+  if (!res) { cache.put(key, String(fails + 1), 600); return { ok: false, err: 'denied' }; }
+  cache.remove(key);
+  return res;
+}
+// 老師設定或修改自己的密碼：用開通碼（第一次）或舊密碼驗證
+function teacherSetPw_(body) {
+  var cls = String(body.cls || '').trim(), oldpw = String(body.pw || '').trim(), np = String(body.newpw || '').trim();
+  if (np.length < 6) return { ok: false, err: 'short' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var auth = teacherAuth_(cls, oldpw);
+    if (!auth.ok) return auth;
+    if (np === auth.row.code) return { ok: false, err: 'same' };
+    auth.sh.getRange(auth.row.r, 2, 1, 4).setValues([['', teacherHash_(cls, np), '已由老師設定密碼', new Date()]]);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
 }
 
 function teacherReport_(body) {
   var cls = String(body.cls || '').trim(), pw = String(body.pw || '').trim();
-  if (!cls || !pw) return { ok: false, err: 'denied' };
-  var cache = CacheService.getScriptCache(), key = 'tfail_' + cls;
-  var fails = Number(cache.get(key) || 0);
-  if (fails >= 5) return { ok: false, err: 'locked' };
-
-  var ss = teacherSS_(), sh = ss.getSheetByName(TEACHER_PW_SHEET);
-  if (!sh) return { ok: false, err: 'nopw' };
-  var pws = sh.getDataRange().getValues(), okRow = false;
-  for (var i = 1; i < pws.length; i++) {
-    if (String(pws[i][0]).trim() === cls && String(pws[i][1]).trim() === pw && pw.length >= 4) { okRow = true; break; }
-  }
-  if (!okRow) { cache.put(key, String(fails + 1), 600); return { ok: false, err: 'denied' }; }
-  cache.remove(key);
+  var auth = teacherAuth_(cls, pw);
+  if (!auth.ok) return auth;
+  if (auth.mustSet) return { ok: false, err: 'mustset' };
+  var ss = teacherSS_();
   var all = (cls === '全校');
 
   var rows = [];
@@ -91,9 +129,8 @@ function teacherTime_(x) {
 // 建立（或補齊）「班級密碼」分頁：每班一組 6 位數密碼，外加「全校」
 function 建立班級密碼() {
   var ss = teacherSS_(), sh = ss.getSheetByName(TEACHER_PW_SHEET);
-  if (!sh) { sh = ss.insertSheet(TEACHER_PW_SHEET); sh.appendRow(['班級', '密碼', '說明']); sh.setFrozenRows(1); }
-  var have = {}, v = sh.getDataRange().getValues();
-  for (var i = 1; i < v.length; i++) have[String(v[i][0]).trim()] = true;
+  if (!sh) { sh = ss.insertSheet(TEACHER_PW_SHEET); sh.appendRow(['班級', '開通碼', '老師密碼（已加密，請勿修改；清空＝重設）', '說明', '更新時間']); sh.setFrozenRows(1); }
+  sh.getRange('B:B').setNumberFormat('@');
   var classes = [], rs = ss.getSheetByName(TEACHER_ROSTER_SHEET);
   if (rs && rs.getLastRow() > 1) {
     rs.getRange(2, 1, rs.getLastRow() - 1, 1).getValues().forEach(function (r) {
@@ -102,10 +139,10 @@ function 建立班級密碼() {
   }
   classes.push('全校');
   classes.forEach(function (c) {
-    if (have[c]) return;
-    var code = String(Math.floor(100000 + Math.random() * 900000));
-    sh.appendRow([c, code, c === '全校' ? '校長／教務處：可看全校' : '給 ' + c + ' 導師']);
+    var row = teacherRow_(sh, c), code = String(Math.floor(100000 + Math.random() * 900000));
+    var note = c === '全校' ? '校長／教務處：可看全校' : '給 ' + c + ' 導師';
+    if (!row) sh.appendRow([c, code, '', note + '（請用開通碼登入後設定自己的密碼）', new Date()]);
+    else if (!row.hash && !row.code) sh.getRange(row.r, 2, 1, 4).setValues([[code, '', note + '（已重設，請用新的開通碼登入）', new Date()]]);
   });
-  sh.getRange('B:B').setNumberFormat('@');
   SpreadsheetApp.flush();
 }
