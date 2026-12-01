@@ -132,7 +132,7 @@
       </div>
     </div>
     <div id="roster" class="roster hidden"></div>
-    <div class="teacher-bar"><span>老師專區</span><a class="pillbtn" href="guide.html">📺 使用說明</a><a class="pillbtn" href="teacher.html">👩‍🏫 班級後台</a><button class="pillbtn" id="btn-settings">⚙ 設定</button></div>
+    <div class="teacher-bar"><span>老師專區</span><a class="pillbtn" href="guide.html">📺 使用說明</a><a class="pillbtn" href="teacher.html">👩‍🏫 班級後台</a></div>
   </div>
 
   <div id="v-home" class="box hidden">
@@ -745,7 +745,7 @@
   $('btn-retry-all').onclick = retryAll;
   $('btn-records').onclick = showRecords;
   $('btn-rec-back').onclick = goHome;
-  $('btn-settings').onclick = () => { $('s-pw').value = ''; $('s-msg').textContent = ''; show('v-settings'); };
+  if ($('btn-settings')) $('btn-settings').onclick = () => { $('s-pw').value = ''; $('s-msg').textContent = ''; show('v-settings'); };
   $('btn-set-back').onclick = () => show('v-login');
   $('btn-clear').onclick = async () => {
     const pw = $('s-pw').value.trim(), msg = $('s-msg');

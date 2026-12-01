@@ -101,6 +101,7 @@
         <button id="csv">⬇ 匯出 Excel(CSV)</button>
         <button id="print">🖨 列印</button>
         <button id="chpw">🔑 修改密碼</button>
+        <button id="clearbtn" class="hidden" style="border-color:var(--bad);color:var(--bad)">🗑 清除舊紀錄</button>
         <button id="logout">登出</button>
       </div>
     </div>
@@ -111,6 +112,17 @@
       <select id="f-grade"></select>
       <span>題型</span>
       <select id="f-kind"><option value="all">一般＋難題</option><option value="n">只看一般題</option><option value="h">只看難題</option></select>
+    </div>
+    <div class="box hidden noprint" id="clear-box" style="border:3px solid var(--bad)">
+      <h2 style="color:var(--bad)">🗑 清除舊分數紀錄</h2>
+      <p class="hint">清除前系統會自動備份；按錯了可以在試算表選單「數學英雄傳 → 還原最近一次清除」救回來。</p>
+      <div class="row">
+        <select id="clear-scope"></select>
+        <input id="clear-typed" placeholder="請輸入「清除」兩個字" style="max-width:220px">
+        <button id="clear-go" style="border-color:var(--bad);color:var(--bad)">確定清除</button>
+        <button id="clear-cancel">取消</button>
+      </div>
+      <div class="msg" id="clear-msg"></div>
     </div>
     <div class="cards" id="cards"></div>
     <div class="box diag hidden" id="diag" style="margin-top:16px"></div>
@@ -244,6 +256,31 @@
     login();
   };
   $('chpw').onclick = () => { if (cred) openSetPw(cred.cls, cred.pw, false); };
+  // 清除舊紀錄：只有用萬用密碼進入「全校」時才看得到
+  $('clearbtn').onclick = () => {
+    const sel = $('clear-scope'); sel.textContent = '';
+    sel.append(el('option', { value: 'all' }, '全部年級'));
+    [...new Set(data.roster.map(r => r[0]))].forEach(c => sel.append(el('option', { value: c }, c)));
+    $('clear-typed').value = ''; $('clear-msg').textContent = '';
+    $('clear-box').classList.remove('hidden'); $('clear-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  $('clear-cancel').onclick = () => $('clear-box').classList.add('hidden');
+  $('clear-go').onclick = async () => {
+    const m = $('clear-msg'), scope = $('clear-scope').value, label = $('clear-scope').options[$('clear-scope').selectedIndex].text;
+    if ($('clear-typed').value.trim() !== '清除') { m.textContent = '請在框內輸入「清除」兩個字再按確定。'; return; }
+    if (!confirm('確定要清除「' + label + '」的舊分數紀錄嗎？')) return;
+    $('clear-go').disabled = true; m.style.color = 'var(--mut)'; m.textContent = '清除中，請稍候…';
+    let t = '';
+    try { const r = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'clear', pw: cred.pw, cls: scope }) }); t = (await r.text()).trim(); } catch (e) { t = ''; }
+    $('clear-go').disabled = false; m.style.color = '';
+    if (t.indexOf('ok:') === 0) {
+      const [n, stamp] = t.slice(3).split('|');
+      m.style.color = 'var(--gd)';
+      m.textContent = '✅ 已清除「' + label + '」' + n + ' 筆紀錄。' + (stamp ? '備份在試算表「備份_成績_' + stamp + '」分頁。' : '');
+      $('clear-typed').value = '';
+      const r2 = await fetchReport(cred.cls, cred.pw); if (r2.ok) { data = r2; render(); }
+    } else m.textContent = { denied: '❌ 密碼不對，無法清除。', locked: '⛔ 錯誤次數過多，請 10 分鐘後再試。', '': '⚠ 連不上後台，請稍後再試。' }[t] || ('⚠ 清除失敗（後台回應：' + t.slice(0, 40) + '）');
+  };
   $('pw').onkeydown = e => { if (e.key === 'Enter') login(); };
   $('logout').onclick = () => { cred = null; data = null; $('pw').value = ''; $('msg').textContent = ''; $('v-dash').classList.add('hidden'); $('v-login').classList.remove('hidden'); };
   $('refresh').onclick = async () => { if (!cred) return; $('refresh').disabled = true; const r = await fetchReport(cred.cls, cred.pw); $('refresh').disabled = false; if (r.ok) { data = r; render(); } else alert('重新整理失敗，請稍後再試。'); };
@@ -292,6 +329,8 @@
   function render() {
     const all = data.cls === '全校';
     $('title').textContent = all ? '全校　數學英雄傳後台' : data.cls + '　班級後台';
+    $('clearbtn').classList.toggle('hidden', !all);
+    if (!all) $('clear-box').classList.add('hidden');
     $('stamp').textContent = '資料更新：' + fmtT(data.now) + '　共 ' + data.rows.length + ' 筆作答紀錄';
     const days = +$('f-days').value, gsel = $('f-grade').value, kind = $('f-kind').value;
     const since = days ? Date.now() - days * DAY : 0;
