@@ -8,11 +8,13 @@ window.CUES = {"teacher-guide": [[0.4, "各位老師好，這是數學英雄傳�
   const note = document.createElement('span'); note.className = 'twnote';
   box.append(btn, note); v.insertAdjacentElement('afterend', box);
   const ok = 'speechSynthesis' in window;
-  let voice = null, on = false, last = -1;
+  let voice = null, on = false, last = -1, touched = false;
+  const auto = v.dataset.tw === 'auto';   // 有台灣國語語音就預設使用
   function pick() {
     const vs = ok ? speechSynthesis.getVoices() : [];
     voice = vs.find(x => /zh[-_]TW/i.test(x.lang) && /Natural|Online|HsiaoChen|HsiaoYu|Google/i.test(x.name)) || vs.find(x => /zh[-_]TW/i.test(x.lang)) || null;
     btn.disabled = !voice;
+    if (auto && !touched && voice && !on) { on = true; v.muted = true; }
     btn.textContent = on ? '🔊 改回原本的旁白' : '🇹🇼 改用台灣口音旁白';
     note.textContent = voice ? (on ? '目前使用：' + voice.name : '用這台裝置內建的台灣國語語音唸旁白') : '這台裝置沒有台灣國語語音（Windows、iPhone／iPad、Chrome 通常都有）';
   }
@@ -29,7 +31,7 @@ window.CUES = {"teacher-guide": [[0.4, "各位老師好，這是數學英雄傳�
   v.addEventListener('seeked', () => { if (!on) return; last = idxAt(v.currentTime); if (!v.paused) say(last); else speechSynthesis.cancel(); });
   v.addEventListener('ended', () => { if (on) speechSynthesis.cancel(); });
   btn.onclick = () => {
-    on = !on; v.muted = on; last = -1; speechSynthesis.cancel(); pick();
+    touched = true; on = !on; v.muted = on; last = -1; speechSynthesis.cancel(); pick();
     if (on && !v.paused) { last = idxAt(v.currentTime); say(last); }
   };
 })();
