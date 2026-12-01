@@ -80,7 +80,11 @@
   #v-login #p-class { font-size:1.25rem; padding:14px 16px; border-width:3px; border-color:#9fd8ae; background:#fbfffc; font-weight:700; color:var(--gd); cursor:pointer; }
   #v-login .roster { margin:0 28px; }
   .teacher-bar { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; align-items:center; margin-top:22px; padding:16px 20px; background:#f7faf8; border-top:1px dashed #d5e4da; }
-  .teacher-bar span { color:var(--mut); font-size:.9rem; margin-right:4px; }
+  .teacher-bar .grp { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .teacher-bar .grp + .grp { border-left:2px solid #dfe9e2; padding-left:14px; }
+  .teacher-bar .glab { color:#8a958f; font-size:.82rem; font-weight:700; letter-spacing:1px; pointer-events:none; user-select:none; }
+  .teacher-bar .glab::after { content:"："; }
+  @media (max-width:640px) { .teacher-bar .grp + .grp { border-left:none; padding-left:0; } }
   .pillbtn { display:inline-flex; align-items:center; gap:6px; text-decoration:none; border:2px solid #cfe7d6; background:#fff; color:var(--gd); padding:7px 16px; border-radius:999px; font-size:.98rem; font-family:inherit; cursor:pointer; transition:all .15s; }
   .pillbtn:hover { border-color:var(--g); background:#eef8f1; transform:translateY(-1px); }
   .pillbtn:focus-visible { outline:3px solid #9fd8ae; outline-offset:2px; }
@@ -145,7 +149,10 @@
       <p>約 1 分 45 秒。</p>
       <video controlsList="nodownload" disablepictureinpicture oncontextmenu="return false" src="student-guide.mp4" controls playsinline preload="none" poster="img/student-guide-poster.jpg"></video>
     </div>
-    <div class="teacher-bar"><span>學生／家長</span><a class="pillbtn" href="student-guide.html">📖 使用說明</a><span style="margin-left:14px">老師專區</span><a class="pillbtn" href="guide.html">📺 使用說明</a><a class="pillbtn" href="teacher.html">👩‍🏫 班級後台</a></div>
+    <div class="teacher-bar">
+      <div class="grp"><span class="glab">學生／家長</span><a class="pillbtn" href="student-guide.html">📖 使用說明</a></div>
+      <div class="grp"><span class="glab">老師</span><a class="pillbtn" href="guide.html">📺 使用說明</a><a class="pillbtn" href="teacher.html">👩‍🏫 班級後台</a></div>
+    </div>
   </div>
 
   <div id="v-home" class="box hidden">
