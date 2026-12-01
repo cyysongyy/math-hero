@@ -137,7 +137,7 @@ function teacherTime_(x) {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), h, Number(m[6]), Number(m[7] || 0)).getTime();
 }
 
-// 建立（或補齊）「班級密碼」分頁：每班一組 6 位數密碼，外加「全校」
+// 建立（或補齊）「班級密碼」分頁：每班與「全校」預設密碼都是 001
 function 建立班級密碼() {
   var ss = teacherSS_(), sh = ss.getSheetByName(TEACHER_PW_SHEET);
   if (!sh) { sh = ss.insertSheet(TEACHER_PW_SHEET); sh.appendRow(['班級', '預設密碼', '老師自訂密碼（已加密，請勿修改；清空＝恢復預設）', '說明', '更新時間']); sh.setFrozenRows(1); }
