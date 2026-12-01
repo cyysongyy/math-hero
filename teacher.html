@@ -48,10 +48,10 @@
 <body>
 <div class="wrap">
   <div id="v-login" class="box login">
-    <h1>👩‍🏫 老師班級後台</h1>
+    <h1 id="lg-title">👩‍🏫 老師班級後台</h1>
     <p class="sub">數學英雄傳：看自己班上的作答情形</p>
-    <label for="cls">班級</label>
-    <select id="cls"></select>
+    <div id="cls-wrap"><label for="cls">班級</label>
+    <select id="cls"></select></div>
     <label for="pw">密碼</label>
     <input id="pw" type="password" autocomplete="current-password" inputmode="numeric" placeholder="例如一年級 001、二年級 002">
     <div class="row" style="margin-top:16px"><button class="pri" id="go">進入後台</button><a href="index.html" style="margin-left:auto;color:var(--gd)">← 回數學英雄傳</a></div>
@@ -138,7 +138,24 @@
   // 登入選單
   Object.keys(window.ROSTER || {}).forEach(c => $('cls').append(el('option', { value: c }, c)));
   $('cls').append(el('option', { value: '全校' }, '全校（校長／教務處）'));
-  try { const last = localStorage.getItem('mh_t_cls'); if (last) $('cls').value = last; } catch (e) { /* 忽略 */ }
+  // 專屬連結：teacher.html?c=1（一年級）… ?c=6、?c=一甲、?c=all（全校）→ 固定班級，只顯示密碼框
+  const qc = new URLSearchParams(location.search).get('c');
+  let fixed = null;
+  if (qc) {
+    const names = Object.keys(window.ROSTER || {});
+    if (/^(all|全校)$/i.test(qc)) fixed = '全校';
+    else if (/^[1-6]$/.test(qc)) fixed = names.find(n => n[0] === '一二三四五六'[+qc - 1]) || null;
+    else if (names.includes(qc)) fixed = qc;
+  }
+  if (fixed) {
+    $('cls').value = fixed; $('cls-wrap').classList.add('hidden');
+    $('lg-title').textContent = '👩‍🏫 ' + (fixed === '全校' ? '全校' : fixed) + '　數學英雄傳後台';
+    document.title = (fixed === '全校' ? '全校' : fixed) + '｜數學英雄傳後台';
+    $('pw').placeholder = '請輸入密碼';
+    setTimeout(() => $('pw').focus(), 50);
+  } else {
+    try { const last = localStorage.getItem('mh_t_cls'); if (last) $('cls').value = last; } catch (e) { /* 忽略 */ }
+  }
 
   let cred = null, data = null;
   async function fetchReport(cls, pw) {
