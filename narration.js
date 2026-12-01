@@ -15,8 +15,9 @@ window.CUES = {"teacher-guide": [[0.4, "各位老師好，這是數學英雄傳�
     voice = vs.find(x => /zh[-_]TW/i.test(x.lang) && /Natural|Online|HsiaoChen|HsiaoYu|Google/i.test(x.name)) || vs.find(x => /zh[-_]TW/i.test(x.lang)) || null;
     btn.disabled = !voice;
     if (auto && !touched && voice && !on) { on = true; v.muted = true; }
-    btn.textContent = on ? '🔊 改回原本的旁白' : '🇹🇼 改用台灣口音旁白';
-    note.textContent = voice ? (on ? '目前使用：' + voice.name : '用這台裝置內建的台灣國語語音唸旁白') : '這台裝置沒有台灣國語語音（Windows、iPhone／iPad、Chrome 通常都有）';
+    btn.textContent = '🔊 切換旁白聲音';
+    box.style.display = voice ? '' : 'none';
+    note.textContent = '';
   }
   if (ok) { pick(); speechSynthesis.onvoiceschanged = pick; setTimeout(pick, 800); } else pick();
   function idxAt(t) { let i = -1; for (let k = 0; k < cues.length; k++) if (cues[k][0] <= t + 0.05) i = k; return i; }
