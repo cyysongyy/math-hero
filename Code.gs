@@ -220,7 +220,34 @@ function clearScores_(b) {
         sparkline_(roster, i + 2);
       }
     }
-    return 'ok:' + removed;
+    PropertiesService.getScriptProperties().setProperty('LAST_CLEAR', JSON.stringify({ stamp: stamp, t: Date.now(), scope: scope }));
+    return 'ok:' + removed + '|' + stamp;
+  } finally { lock.releaseLock(); }
+}
+
+// 不小心清除了？執行這個函式（或試算表選單「數學英雄傳 → 還原最近一次清除」）
+// 會把最近一次清除前的備份放回來；清除之後新寫進來的成績也會保留，學生名單統計會重算。
+function 還原最近一次清除() {
+  var info = JSON.parse(PropertiesService.getScriptProperties().getProperty('LAST_CLEAR') || 'null');
+  var ss = ss_(), ui = null;
+  try { ui = SpreadsheetApp.getUi(); } catch (e) { }
+  if (!info) { if (ui) ui.alert('找不到清除紀錄，沒有可以還原的資料。'); return; }
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    [[SH_LOG, '備份_成績_', 0], [SH_DET, '備份_明細_', 0]].forEach(function (x) {
+      var bak = ss.getSheetByName(x[1] + info.stamp), cur = ss.getSheetByName(x[0]);
+      if (!bak || !cur) return;
+      var w = Math.max(bak.getLastColumn(), cur.getLastColumn());
+      var bv = bak.getLastRow() > 1 ? bak.getRange(2, 1, bak.getLastRow() - 1, w).getValues() : [];
+      var cv = cur.getLastRow() > 1 ? cur.getRange(2, 1, cur.getLastRow() - 1, w).getValues() : [];
+      var after = cv.filter(function (r) { return time_(r[0]) > info.t; });   // 清除後才寫進來的
+      var all = bv.concat(after);
+      if (cur.getLastRow() > 1) cur.getRange(2, 1, cur.getLastRow() - 1, w).clearContent();
+      if (all.length) cur.getRange(2, 1, all.length, w).setValues(all);
+    });
+    重算學生名單();
+    PropertiesService.getScriptProperties().deleteProperty('LAST_CLEAR');
+    if (ui) ui.alert('✅ 已還原 ' + info.stamp + ' 清除前的資料，學生名單統計也重新計算好了。');
   } finally { lock.releaseLock(); }
 }
 function adminOk_(pw) {
@@ -414,5 +441,6 @@ function onOpen() {
     .addItem('建立班級密碼', '建立班級密碼')
     .addItem('更新個人進步曲線', '更新進步曲線')
     .addItem('重算學生名單統計', '重算學生名單')
+    .addItem('還原最近一次清除', '還原最近一次清除')
     .addToUi();
 }
