@@ -72,6 +72,13 @@
   .zp .zn{font-size:.44em;line-height:.6}
   .zw{display:inline-flex;align-items:flex-end}
   .zw .zt{font-size:.44em;line-height:1;margin-left:.32em;margin-bottom:.35em}
+  .speak { margin-left:10px; font-size:.95rem; padding:4px 12px; border-color:#e0a800; color:#8a5a00; background:#fff8e6; vertical-align:middle; }
+  .speak.on { background:#ffe08a; }
+  .fig { margin:4px 0 14px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  .fig svg { max-width:100%; height:auto; }
+  .opt svg { vertical-align:middle; margin-left:10px; }
+  .bookcell > button:first-child { border-color:#8e44ad; color:#6c3483; background:#f8f0fc; }
+  .booknote { background:#f8f0fc; border:2px solid #d7b5e8; border-radius:12px; padding:10px 14px; margin:10px 0; color:#4a235a; }
 </style>
 </head>
 <body>
@@ -96,6 +103,7 @@
 
   <div id="v-home" class="box hidden">
     <div class="topbar"><span id="who"></span><span><button class="linkbtn" id="btn-records">我的成績紀錄</button><button class="linkbtn" id="btn-logout">換人</button></span></div>
+    <div id="book-banner" class="booknote hidden"></div>
     <h2 class="center">🗺️ 選擇你的年級</h2>
     <select id="s-grade"></select>
     <div id="unit-area" class="hidden">
@@ -120,6 +128,7 @@
       <div class="score" id="r-score"></div>
       <p id="r-info" class="hint"></p>
     </div>
+    <div id="r-book"></div>
     <div id="r-weak"></div>
     <div id="r-detail" style="margin-top:18px"></div>
     <div class="row" style="margin-top:18px">
@@ -229,6 +238,182 @@
     return f;
   }
 
+  // ---------- 語音朗讀（只給 1、2 年級） ----------
+  const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  function useTTS() { return canSpeak && /^[12]/.test(grade); }
+  function sayable(t) {
+    return String(t)
+      .replace(/_{2,}/g, '空格').replace(/□/g, '框框')
+      .replace(/(\d+)\s*\/\s*(\d+)/g, (m, a, b) => b + '分之' + a)
+      .replace(/[＋+]/g, '加').replace(/[－−]/g, '減').replace(/(\d)\s*-\s*(\d)/g, '$1減$2')
+      .replace(/[×xX＊*](?=\s*\d)/g, '乘以').replace(/[÷]/g, '除以')
+      .replace(/[＝=]/g, '等於').replace(/[＞>]/g, '大於').replace(/[＜<]/g, '小於')
+      .replace(/[（(]/g, '，').replace(/[）)]/g, '，');
+  }
+  let zhVoice = null;
+  function pickVoice() {
+    const vs = speechSynthesis.getVoices();
+    zhVoice = vs.find(v => /zh[-_]TW/i.test(v.lang)) || vs.find(v => /zh[-_](HK|Hant)/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null;
+  }
+  if (canSpeak) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  let speakingBtn = null;
+  function stopSpeak() {
+    if (!canSpeak) return;
+    speechSynthesis.cancel();
+    if (speakingBtn) { speakingBtn.classList.remove('on'); speakingBtn.textContent = '🔊 唸題目'; speakingBtn = null; }
+  }
+  function speakItem(it, btn) {
+    const again = speakingBtn === btn; stopSpeak(); if (again) return;
+    let text = sayable(it.q);
+    if (it.opts) it.opts.forEach((o, j) => { text += '。' + String.fromCharCode(65 + j) + '，' + sayable(o.t); });
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-TW'; u.rate = 0.85; if (zhVoice) u.voice = zhVoice;
+    u.onend = u.onerror = () => { if (speakingBtn === btn) stopSpeak(); };
+    speakingBtn = btn; btn.classList.add('on'); btn.textContent = '⏹ 停止';
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- 題目配圖（只畫題目裡已經寫出的資訊，不洩漏答案） ----------
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function svg(w, h, inner) {
+    const d = document.createElement('div');
+    d.innerHTML = '<svg xmlns="' + SVGNS + '" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" font-family="Arial,sans-serif">' + inner + '</svg>';
+    return d.firstChild;
+  }
+  function clockSVG(longPos, shortPos, size) {
+    const S = size || 150, c = 75;
+    let g = '<circle cx="75" cy="75" r="70" fill="#fff" stroke="#2c3e50" stroke-width="4"/>';
+    for (let i = 0; i < 60; i++) {
+      const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 64 : 60;
+      g += '<line x1="' + (c + r1 * Math.sin(a)).toFixed(1) + '" y1="' + (c - r1 * Math.cos(a)).toFixed(1) + '" x2="' + (c + 67 * Math.sin(a)).toFixed(1) + '" y2="' + (c - 67 * Math.cos(a)).toFixed(1) + '" stroke="#555" stroke-width="' + (i % 5 ? 1 : 2.5) + '"/>';
+    }
+    for (let n = 1; n <= 12; n++) {
+      const a = n * 30 * Math.PI / 180;
+      g += '<text x="' + (c + 49 * Math.sin(a)).toFixed(1) + '" y="' + (c - 49 * Math.cos(a) + 6).toFixed(1) + '" text-anchor="middle" font-size="16" font-weight="700" fill="#2c3e50">' + n + '</text>';
+    }
+    const hand = (pos, len, w, col) => { const a = pos * 30 * Math.PI / 180; return '<line x1="75" y1="75" x2="' + (c + len * Math.sin(a)).toFixed(1) + '" y2="' + (c - len * Math.cos(a)).toFixed(1) + '" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>'; };
+    if (shortPos != null) g += hand(shortPos, 34, 7, '#c0392b');
+    if (longPos != null) g += hand(longPos, 54, 4.5, '#2471a3');
+    g += '<circle cx="75" cy="75" r="5" fill="#2c3e50"/>';
+    const e = svg(150, 150, g); e.setAttribute('width', S); e.setAttribute('height', S); return e;
+  }
+  // 從文字找出長針、短針的位置；找不到回傳 null
+  function parseClock(t) {
+    const L = t.match(/(?:長針|分針)\s*指(?:著|在)?\s*(\d{1,2})(?!\s*(?:分|點|時|小時))/);
+    const Sm = t.match(/(?:短針|時針)\s*指(?:著|在)?\s*(\d{1,2})(?!\s*(?:分|點|時|小時))/);
+    const Sb = t.match(/(?:短針|時針)\s*在\s*(\d{1,2})\s*和\s*(\d{1,2})\s*(?:中間|之間)/);
+    if (!L && !Sm && !Sb) return null;
+    const longPos = L ? +L[1] % 12 : null;
+    let shortPos = null;
+    if (Sm) shortPos = +Sm[1];
+    else if (Sb) shortPos = +Sb[1] + (longPos != null ? (longPos || 12) / 12 : 0.5);
+    return { longPos, shortPos };
+  }
+  function fracSVG(n, shades, round) {
+    const cols = ['#f5b041', '#5dade2', '#58d68d'];
+    let g = '', k = 0, fills = [];
+    shades.forEach((m, j) => { for (let x = 0; x < m; x++) fills.push(cols[j % 3]); });
+    if (round) {
+      for (let i = 0; i < n; i++) {
+        const a0 = i / n * 2 * Math.PI - Math.PI / 2, a1 = (i + 1) / n * 2 * Math.PI - Math.PI / 2;
+        g += '<path d="M70 70 L' + (70 + 62 * Math.cos(a0)).toFixed(1) + ' ' + (70 + 62 * Math.sin(a0)).toFixed(1) + ' A62 62 0 ' + (n === 1 ? 1 : 0) + ' 1 ' + (70 + 62 * Math.cos(a1)).toFixed(1) + ' ' + (70 + 62 * Math.sin(a1)).toFixed(1) + ' Z" fill="' + (fills[i] || '#fff') + '" stroke="#2c3e50" stroke-width="2"/>';
+      }
+      return svg(140, 140, g);
+    }
+    const W = Math.min(300, n * 40), w = W / n;
+    for (let i = 0; i < n; i++) g += '<rect x="' + (2 + i * w).toFixed(1) + '" y="2" width="' + w.toFixed(1) + '" height="40" fill="' + (fills[i] || '#fff') + '" stroke="#2c3e50" stroke-width="2"/>';
+    return svg(W + 4, 44, g);
+  }
+  const COIN = { 1: ['#d4a76a', 22], 5: ['#c7ccd1', 25], 10: ['#c7ccd1', 28], 50: ['#e5c158', 31] };
+  const BILL = { 100: '#e57373', 500: '#a1887f', 1000: '#64b5f6' };
+  function moneySVG(list) {
+    let x = 4, g = '';
+    list.forEach(([cnt, v]) => {
+      for (let i = 0; i < cnt; i++) {
+        if (COIN[v]) { const [col, r] = COIN[v]; g += '<circle cx="' + (x + r) + '" cy="34" r="' + r + '" fill="' + col + '" stroke="#7f6a3a" stroke-width="2"/><text x="' + (x + r) + '" y="40" text-anchor="middle" font-size="' + (v >= 10 ? 15 : 17) + '" font-weight="700" fill="#3e2f10">' + v + '</text>'; x += r * 2 + 6; }
+        else { g += '<rect x="' + x + '" y="10" width="78" height="46" rx="5" fill="' + BILL[v] + '" stroke="#555" stroke-width="2"/><text x="' + (x + 39) + '" y="40" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">' + v + '元</text>'; x += 84; }
+      }
+      x += 8;
+    });
+    return svg(x, 68, g);
+  }
+  function barsSVG(rows) {
+    const cell = 20, lw = 92; let g = '', maxN = 0;
+    rows.forEach((r, i) => {
+      maxN = Math.max(maxN, r.n);
+      g += '<text x="' + (lw - 8) + '" y="' + (i * 34 + 22) + '" text-anchor="end" font-size="15" fill="#2c3e50">' + r.label + '</text>';
+      for (let k = 0; k < r.n; k++) g += '<rect x="' + (lw + k * cell) + '" y="' + (i * 34 + 6) + '" width="' + (cell - 2) + '" height="22" rx="3" fill="' + ['#f5b041', '#5dade2', '#58d68d'][i % 3] + '" stroke="#7f8c8d"/>';
+    });
+    return svg(lw + maxN * cell + 6, rows.length * 34 + 4, g);
+  }
+  function gridSVG(w, h) {
+    const c = Math.min(24, Math.floor(240 / Math.max(w, h))); let g = '';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) g += '<rect x="' + (2 + x * c) + '" y="' + (2 + y * c) + '" width="' + c + '" height="' + c + '" fill="#d6eaf8" stroke="#2471a3"/>';
+    return svg(w * c + 4, h * c + 4, g);
+  }
+  function figureFor(it) {
+    const t = it.q, U = (unit && unit.unit) || it.unitName || '', out = [];
+    const ck = parseClock(t); if (ck) out.push(clockSVG(ck.longPos, ck.shortPos));
+    const gr = t.match(/長\s*(\d+)\s*格\s*[、，,]?\s*寬\s*(\d+)\s*格/);
+    if (gr && +gr[1] <= 12 && +gr[2] <= 12) out.push(gridSVG(+gr[1], +gr[2]));
+    if (/分數/.test(U) && /^[23]/.test(grade)) {
+      const re = /平分(?:成|給)\s*(\d+)\s*(?:份|片|段|塊|格|人)?/g; let m; const hits = [];
+      while ((m = re.exec(t))) hits.push({ n: +m[1], at: m.index, end: re.lastIndex });
+      hits.forEach((h, i) => {
+        if (h.n < 2 || h.n > 12) return;
+        const seg = t.slice(h.end, i + 1 < hits.length ? hits[i + 1].at : t.length);
+        const sh = []; const r2 = /(?:吃|塗|拿|取)(?:了|掉)?\s*(\d+)\s*(?:份|片|塊|格)/g; let k;
+        while ((k = r2.exec(seg))) sh.push(+k[1]);
+        out.push(fracSVG(h.n, sh, /披薩|西瓜|圓|蛋糕|派/.test(t)));
+      });
+    }
+    if (/^[12]/.test(grade)) {
+      const ms = [...t.matchAll(/(\d+)\s*(?:個|張)\s*(1000|500|100|50|10|5|1)\s*元(?!的)/g)].map(m => [+m[1], +m[2]]);
+      if (ms.length && ms.every(([c]) => c <= 10) && !/付|誰/.test(t)) out.push(moneySVG(ms));
+      if (!gr && !/比[^，。？]*?[長短]\s*\d/.test(t)) {
+        const ls = [...t.matchAll(/([^\s，,、。：；？（）]{1,6}?)(?:的)?長\s*(\d+)\s*(?:個|格)([^\s，,、。？（）\d]*)/g)];
+        const units = ls.map(m => m[3]).filter(Boolean);
+        if (ls.length >= 2 && ls.every(m => +m[2] <= 20) && units.every(u => u === units[0])) {
+          out.push(barsSVG(ls.map(m => ({ label: m[1].replace(/^(用同一種小方塊量|用同樣的積木量)/, '').replace(/的$/, '').slice(-5), n: +m[2] }))));
+        }
+      }
+    }
+    if (!out.length) return null;
+    const box = el('div', { class: 'fig' }); out.forEach(x => box.append(x)); return box;
+  }
+
+  // ---------- 錯題本（存在這台裝置，依學生分開） ----------
+  const BOOK_KEY = 'mh_book';
+  function bookAll() { const b = store.get(BOOK_KEY, {}); return b[pid()] || {}; }
+  function bookSave(mine) { const b = store.get(BOOK_KEY, {}); b[pid()] = mine; store.set(BOOK_KEY, b); }
+  const bkey = (g, h, q) => g + '|' + (h ? 1 : 0) + '|' + q;
+  function bookList(g) { const m = bookAll(); return Object.keys(m).map(k => m[k]).filter(e => !g || e.g === g); }
+  // 交卷後更新：答錯放進錯題本；錯題本裡的題目連續答對 2 次就「畢業」
+  function bookUpdate(results) {
+    const mine = bookAll(); let added = 0, grad = 0;
+    results.forEach(({ it, ok }) => {
+      const g = it.g || grade, h = it.h != null ? it.h : (isHard ? 1 : 0), k = bkey(g, h, it.q);
+      if (!ok) { if (!mine[k]) added++; mine[k] = { g, h, u: it.u || unit.unit, raw: it.raw, c: 0, t: Date.now() }; }
+      else if (mine[k]) { mine[k].c++; if (mine[k].c >= 2) { delete mine[k]; grad++; } }
+    });
+    bookSave(mine);
+    return { added, grad };
+  }
+  function bookBanner() {
+    const n = bookList().length, b = $('book-banner');
+    b.textContent = n ? '📕 你的錯題本還有 ' + n + ' 題等你挑戰！選好年級後，點最上面的「我的錯題本」練習，同一題答對 2 次就能畢業。' : '';
+    b.classList.toggle('hidden', !n);
+  }
+  let isBook = false;
+  function startBook() {
+    const list = bookList(grade).sort((a, b) => a.t - b.t).slice(0, 10);
+    if (!list.length) return;
+    isBook = true; isRetry = true; isHard = false;
+    unit = { unit: '📕 我的錯題本' };
+    items = shuffle(list).map(e => Object.assign(mkItem(e.raw), { g: e.g, h: e.h, u: e.u }));
+    renderQuiz();
+  }
+
   // ---------- 登入 / 首頁 ----------
   function renderRoster() {
     const cls = $('p-class').value, box = $('roster'); box.textContent = '';
@@ -274,6 +459,7 @@
     $('who').textContent = '👤 ' + player.cls + ' ' + player.seat + ' 號　' + player.name;
     $('s-grade').selectedIndex = 0;
     $('unit-area').classList.add('hidden');
+    bookBanner();
     show('v-home');
   }
   function best(g, u, hard) {
@@ -284,6 +470,8 @@
   function loadUnits() {
     grade = $('s-grade').value;
     const box = $('units'); box.textContent = '';
+    const nb = bookList(grade).length;
+    if (nb) box.append(el('div', { class: 'cell bookcell' }, el('button', { onclick: startBook }, '📕 我的錯題本', el('small', null, '還有 ' + nb + ' 題，每次最多練 10 題'))));
     (window.QB[grade] || []).forEach((u, i) => {
       const b = best(grade, u.unit, false);
       const cell = el('div', { class: 'cell' },
@@ -326,7 +514,7 @@
     return it;
   }
   function startUnit(u, hard) {
-    unit = u; isRetry = false; isHard = !!hard;
+    unit = u; isRetry = false; isBook = false; isHard = !!hard;
     items = u.qs.map(mkItem);
     renderQuiz();
   }
@@ -336,13 +524,17 @@
     $('u-title').append(el('span', { class: 'badge' }, grade), isHard ? el('span', { class: 'badge hard' }, '難題') : '', unit.unit);
     const list = $('q-list'); list.textContent = '';
     items.forEach((it, i) => {
-      const card = el('div', { class: 'q' }, el('h4', null, '第 ' + (i + 1) + ' 題　[' + it.type + ']'), el('div', { class: 'qt' }, zy(it.q)));
+      const h4 = el('h4', null, '第 ' + (i + 1) + ' 題　[' + it.type + ']' + (isBook && it.u ? '　' + it.u : ''));
+      if (useTTS()) { const sb = el('button', { class: 'speak', type: 'button' }, '🔊 唸題目'); sb.onclick = () => speakItem(it, sb); h4.append(sb); }
+      const card = el('div', { class: 'q' }, h4, el('div', { class: 'qt' }, zy(it.q)));
+      const fig = figureFor(it); if (fig) card.append(fig);
       if (it.type === '選擇') {
         it.opts.forEach((o, j) => {
           const lab = el('label', { class: 'opt' });
           const r = el('input', { type: 'radio', name: 'a' + i, value: String(j) });
           r.onchange = () => { card.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); lab.classList.add('sel'); progress(); };
           lab.append(r, String.fromCharCode(65 + j) + '． ', zy(o.t));
+          const oc = parseClock(o.t); if (oc && oc.longPos != null && oc.shortPos != null) lab.append(clockSVG(oc.longPos, oc.shortPos, 90));
           card.append(lab);
         });
       } else {
@@ -396,10 +588,11 @@
   function submit() {
     const unanswered = items.filter((_, i) => !answered(i)).length;
     if (unanswered && !confirm('還有 ' + unanswered + ' 題沒作答，確定要送出嗎？')) return;
+    stopSpeak();
     const sec = Math.floor((Date.now() - startedAt) / 1000);
     const dur = Math.floor(sec / 60) + ' 分 ' + (sec % 60) + ' 秒';
     const per = 100 / items.length;
-    let right = 0; const details = []; const wrong = []; const detail = $('r-detail'); detail.textContent = '';
+    let right = 0; const details = []; const wrong = []; const results = []; const detail = $('r-detail'); detail.textContent = '';
     items.forEach((it, i) => {
       let ok, shown, correct, mis = '';
       if (it.type === '選擇') {
@@ -417,6 +610,7 @@
         correct = it.ans;
       }
       if (ok) right++; else wrong.push(it);
+      results.push({ it, ok });
       details.push({ no: i + 1, type: it.type, q: it.q, ua: shown, ca: correct, ok: ok ? 1 : 0, concept: it.concept, misc: mis });
       const rv = el('div', { class: 'rv ' + (ok ? 'ok' : 'no') },
         el('b', null, (ok ? '✅ 正確' : '❌ 錯誤') + '　第 ' + (i + 1) + ' 題'), el('span', { class: 'tag' }, it.concept ? '　概念：' + it.concept : ''),
@@ -436,6 +630,9 @@
     const ks = Object.keys(wk);
     if (ks.length) wp.append(el('p', null, el('b', null, '📌 建議複習的概念：'), ks.join('、')));
     $('btn-retry-wrong').classList.toggle('hidden', wrong.length === 0);
+    const bk = bookUpdate(results), rb = $('r-book'); rb.textContent = '';
+    if (bk.added || bk.grad) rb.append(el('div', { class: 'booknote' },
+      (bk.added ? '📕 有 ' + bk.added + ' 題放進你的錯題本。' : '') + (bk.grad ? '🎓 有 ' + bk.grad + ' 題從錯題本畢業了，太棒了！' : '')));
     lastRun = { wrong };
     // 完整單元的第一次作答才寫入成績紀錄（錯題重做不覆蓋最高分）
     const NOW = Date.now();
@@ -466,11 +663,11 @@
   }
 
   function retryWrong() {
-    items = shuffle(lastRun.wrong).map(w => mkItem(w.raw));
+    items = shuffle(lastRun.wrong).map(w => Object.assign(mkItem(w.raw), { g: w.g, h: w.h, u: w.u }));
     isRetry = true;
     renderQuiz();
   }
-  function retryAll() { startUnit(unit, isHard); }
+  function retryAll() { if (isBook) startBook(); else startUnit(unit, isHard); }
 
   // ---------- 成績紀錄 ----------
   function showRecords() {
@@ -492,7 +689,7 @@
   $('p-class').onchange = renderRoster;
   $('s-grade').onchange = loadUnits;
   $('btn-submit').onclick = submit;
-  $('btn-back1').onclick = () => { if (confirm('離開會放棄目前作答，確定嗎？')) goHome(); };
+  $('btn-back1').onclick = () => { if (confirm('離開會放棄目前作答，確定嗎？')) { stopSpeak(); goHome(); } };
   $('btn-back2').onclick = goHome;
   $('btn-retry-wrong').onclick = retryWrong;
   $('btn-retry-all').onclick = retryAll;
