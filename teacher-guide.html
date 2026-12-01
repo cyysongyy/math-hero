@@ -16,6 +16,10 @@
   .btns { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
   a.btn { text-decoration:none; border:2px solid #28a745; color:#1e7e34; padding:10px 18px; border-radius:999px; }
   a.btn.pri { background:#28a745; color:#fff; }
+  .twbox { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px; }
+  .twbtn { font:inherit; border:2px solid #1e5aa8; color:#1e5aa8; background:#eef4fc; padding:8px 16px; border-radius:999px; cursor:pointer; }
+  .twbtn:disabled { opacity:.45; cursor:not-allowed; }
+  .twnote { color:#666; font-size:.9rem; }
 </style>
 </head>
 <body>
@@ -23,7 +27,7 @@
   <div class="box">
     <h1>📺 老師班級後台教學</h1>
     <p class="sub">約 2 分半（有語音說明）：設定導師班密碼、看全班統計、找出學生的迷思概念（以「陳小明」為例，資料皆為示範）。</p>
-    <video src="teacher-guide.mp4" controls playsinline preload="metadata"></video>
+    <video data-cues="teacher-guide" src="teacher-guide.mp4" controls playsinline preload="metadata"></video>
     <div class="btns">
       <a class="btn pri" href="teacher-links.html">👩‍🏫 各班後台連結</a>
       <a class="btn" href="teacher-guide.mp4" download="數學英雄傳_老師班級後台教學.mp4">⬇ 下載影片</a>
@@ -41,5 +45,6 @@
     </ol>
   </div>
 </div>
+<script src="narration.js"></script>
 </body>
 </html>

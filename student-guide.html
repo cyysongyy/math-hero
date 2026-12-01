@@ -16,6 +16,10 @@
   .btns { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
   a.btn { text-decoration:none; border:2px solid #28a745; color:#1e7e34; padding:10px 18px; border-radius:999px; }
   a.btn.pri { background:#28a745; color:#fff; }
+  .twbox { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px; }
+  .twbtn { font:inherit; border:2px solid #1e5aa8; color:#1e5aa8; background:#eef4fc; padding:8px 16px; border-radius:999px; cursor:pointer; }
+  .twbtn:disabled { opacity:.45; cursor:not-allowed; }
+  .twnote { color:#666; font-size:.9rem; }
 </style>
 </head>
 <body>
@@ -23,7 +27,7 @@
   <div class="box">
     <h1>📖 數學英雄傳｜學生與家長使用說明</h1>
     <p class="sub">約 1 分 45 秒（有語音說明）。在學校、在家都可以用電腦、平板或手機練習。</p>
-    <video src="student-guide.mp4" controls playsinline preload="metadata"></video>
+    <video data-cues="student-guide" src="student-guide.mp4" controls playsinline preload="metadata"></video>
     <div class="btns">
       <a class="btn pri" href="./">🚀 開始闖關</a>
       <a class="btn" href="student-guide.mp4" download="數學英雄傳_學生家長使用說明.mp4">⬇ 下載影片</a>
@@ -58,5 +62,6 @@
   ul { margin:0; padding-left:1.3em; } ul li { margin-bottom:6px; }
   @media (max-width:640px) { .st { grid-template-columns:1fr; } }
 </style>
+<script src="narration.js"></script>
 </body>
 </html>
