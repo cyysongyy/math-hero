@@ -142,8 +142,7 @@
   let fixed = null;
   if (qc) {
     const names = Object.keys(window.ROSTER || {});
-    if (/^(all|全校)$/i.test(qc)) { fixed = '全校'; $('cls').append(el('option', { value: '全校' }, '全校')); }
-    else if (/^[1-6]$/.test(qc)) fixed = names.find(n => n[0] === '一二三四五六'[+qc - 1]) || null;
+    if (/^[1-6]$/.test(qc)) fixed = names.find(n => n[0] === '一二三四五六'[+qc - 1]) || null;
     else if (names.includes(qc)) fixed = qc;
   }
   if (fixed) {

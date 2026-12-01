@@ -310,7 +310,6 @@ function 建立班級密碼() {
       var c = String(r[0]).trim(); if (c && classes.indexOf(c) < 0) classes.push(c);
     });
   }
-  classes.push('全校');
   classes.forEach(function (c) {
     var note = (c === '全校' ? '校長：可看全校' : c + ' 導師') + '（預設 001，第一次登入要設定自己的密碼）';
     var row = pwRow_(sh, c);
