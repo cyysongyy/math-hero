@@ -206,7 +206,7 @@
       const t = (await r.text()).trim(); try { res = JSON.parse(t); } catch (e) { res = { ok: false, err: 'old' }; }
     } catch (e) { res = { ok: false, err: 'net' }; }
     $('sp-go').disabled = false; m.style.color = '';
-    if (!res.ok) { m.textContent = { short: '密碼至少要 3 個字。', same: '新密碼不能是 001，請換一組。', denied: '原本的密碼不對，請重新登入。', locked: '輸錯太多次，請 10 分鐘後再試。', net: '連不到後台，請稍後再試。', old: '後台還沒開通這個功能，請通知教務處更新 Apps Script。' }[res.err] || '發生錯誤，請稍後再試。'; return; }
+    if (!res.ok) { m.textContent = { master: '萬用密碼請直接在 Apps Script 的 Code.gs 裡修改。', short: '密碼至少要 3 個字。', same: '新密碼不能是 001，請換一組。', denied: '原本的密碼不對，請重新登入。', locked: '輸錯太多次，請 10 分鐘後再試。', net: '連不到後台，請稍後再試。', old: '後台還沒開通這個功能，請通知教務處更新 Apps Script。' }[res.err] || '發生錯誤，請稍後再試。'; return; }
     alert('✅ 密碼改好了！之後請用新密碼登入。');
     $('v-setpw').classList.add('hidden');
     $('cls').value = sp.cls; $('pw').value = a; $('v-login').classList.remove('hidden');

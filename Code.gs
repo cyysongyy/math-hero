@@ -23,6 +23,11 @@
  *   - 學生端「⚙ 設定 → 一鍵清除舊分數紀錄」的密碼 = 校長密碼。
  ******************************************************************/
 
+// ★ 校長萬用密碼：填在引號裡（例如 'abc888'）。
+//   在任何一班的後台網址輸入這組密碼 → 直接看全校；也可以用來「一鍵清除舊分數」。
+//   它蓋過所有班級密碼，不受「預設 001／老師自訂」影響。留空 '' 就是不使用。
+var MASTER_PW = '';
+
 var SS_ID = '1FopsShn-X1xyGq-3PcimhUVGNHWfbLfWWm0lwhk2G24';
 var SH_LOG = 'Log_登入紀錄';          // 每次交卷一列
 var SH_ROSTER = '學生名單';           // 每位學生一列（統計＋第1～40次分數）
@@ -197,6 +202,7 @@ function clearScores_(b) {
 }
 function adminOk_(pw) {
   if (!pw) return false;
+  if (MASTER_PW && pw === String(MASTER_PW)) return true;
   var sh = ss_().getSheetByName(SH_PW); if (!sh) return false;
   var top = pwRow_(sh, '全校');
   return !!(top && top.hash && hash_('全校', pw) === top.hash);
@@ -225,6 +231,7 @@ function teacherAuth_(cls, pw) {
   if (!cls || !pw) return { ok: false, err: 'denied' };
   var cache = CacheService.getScriptCache(), key = 'tfail_' + cls, fails = Number(cache.get(key) || 0);
   if (fails >= 5) return { ok: false, err: 'locked' };
+  if (MASTER_PW && pw === String(MASTER_PW)) { cache.remove(key); return { ok: true, mustSet: false, asAll: true, master: true }; }
   var sh = ss_().getSheetByName(SH_PW);
   if (!sh) return { ok: false, err: 'nopw' };
   var row = pwRow_(sh, cls), res = null;
@@ -248,6 +255,7 @@ function teacherSetPw_(b) {
   try {
     var auth = teacherAuth_(cls, oldpw);
     if (!auth.ok) return auth;
+    if (auth.master) return { ok: false, err: 'master' };
     if (auth.asAll) cls = '全校';
     if (np === auth.row.code) return { ok: false, err: 'same' };
     auth.sh.getRange(auth.row.r, 3, 1, 3).setValues([[hash_(cls, np), '已改成自訂密碼（清空這格＝恢復 001）', new Date()]]);
