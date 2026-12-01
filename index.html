@@ -266,9 +266,21 @@
     speechSynthesis.cancel();
     if (speakingBtn) { speakingBtn.classList.remove('on'); speakingBtn.textContent = '🔊 唸題目'; speakingBtn = null; }
   }
+  // 破音字：語音引擎常唸錯（例如「長短」唸成 ㄓㄤˇ），依注音資料換成同音字再唸
+  const HOMO = { '長': { 'ㄔㄤˊ': '常', 'ㄓㄤˇ': '掌' }, '量': { 'ㄌㄧㄤˊ': '良', 'ㄌㄧㄤˋ': '亮' }, '數': { 'ㄕㄨˇ': '暑', 'ㄕㄨˋ': '樹' },
+    '重': { 'ㄔㄨㄥˊ': '蟲', 'ㄓㄨㄥˋ': '眾' }, '差': { 'ㄔㄚ': '插', 'ㄔㄚˋ': '岔' }, '還': { 'ㄏㄞˊ': '孩', 'ㄏㄨㄢˊ': '環' }, '行': { 'ㄒㄧㄥˊ': '形', 'ㄏㄤˊ': '杭' } };
+  function fixPoly(t) {
+    const z = window.ZY && window.ZY[t]; if (!z) return t;
+    const ps = z.split(' '); let k = 0, out = '';
+    for (const ch of t) {
+      if (HAN.test(ch) && k < ps.length) { const p = ps[k++]; out += (HOMO[ch] && HOMO[ch][p]) || ch; }
+      else out += ch;
+    }
+    return out;
+  }
   function speakItem(it, btn) {
     const again = speakingBtn === btn; stopSpeak(); if (again) return;
-    const text = sayable(it.q);
+    const text = sayable(fixPoly(it.q));
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'zh-TW'; u.rate = 0.85; if (zhVoice) u.voice = zhVoice;
     u.onend = u.onerror = () => { if (speakingBtn === btn) stopSpeak(); };
