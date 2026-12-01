@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>數學英雄傳｜老師班級後台</title>
+<style>
+  :root { --g:#28a745; --gd:#1e7e34; --bg:#f4f7f6; --ink:#222; --mut:#666; --bad:#c0392b; --warn:#e67e22; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Microsoft JhengHei","PingFang TC",sans-serif; line-height:1.5; }
+  .wrap { max-width:1180px; margin:0 auto; padding:18px; }
+  h1 { margin:6px 0 2px; color:var(--gd); font-size:1.7rem; }
+  .sub { color:var(--mut); margin:0 0 14px; }
+  .box { background:#fff; border-radius:16px; padding:18px 20px; box-shadow:0 6px 16px rgba(0,0,0,.05); margin-bottom:16px; }
+  .hidden { display:none !important; }
+  select, input { font:inherit; font-size:1.05rem; padding:8px 12px; border:2px solid #cfd8d3; border-radius:10px; background:#fff; }
+  button { font:inherit; font-size:1rem; cursor:pointer; border:2px solid var(--g); background:#fff; color:var(--gd); padding:8px 16px; border-radius:999px; }
+  button.pri { background:var(--g); color:#fff; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .login { max-width:420px; margin:40px auto; }
+  .login label { display:block; margin:12px 0 6px; font-weight:700; }
+  .login select, .login input { width:100%; }
+  .msg { color:var(--bad); min-height:1.4em; margin-top:10px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .card { background:#fff; border-radius:14px; padding:14px 16px; box-shadow:0 4px 12px rgba(0,0,0,.05); border-top:5px solid var(--g); }
+  .card b { display:block; font-size:1.9rem; color:var(--gd); }
+  .card.warn { border-top-color:var(--warn); } .card.warn b { color:var(--warn); }
+  .card span { color:var(--mut); font-size:.92rem; }
+  h2 { font-size:1.2rem; margin:0 0 10px; color:#1d3b2a; }
+  .hint { color:var(--mut); font-size:.9rem; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:.95rem; }
+  th, td { border-bottom:1px solid #e6ebe8; padding:7px 8px; text-align:center; white-space:nowrap; }
+  th { background:#f0f6f2; position:sticky; top:0; cursor:pointer; user-select:none; }
+  td.l, th.l { text-align:left; }
+  tr.none td { color:#a0a6a3; }
+  tr.low td.avg { color:var(--bad); font-weight:700; }
+  .heat td { padding:0; }
+  .heat td.c { width:46px; height:34px; font-weight:700; font-size:.9rem; }
+  .heat th.u { writing-mode:vertical-rl; text-orientation:mixed; white-space:nowrap; height:150px; font-weight:400; font-size:.85rem; padding:6px 2px; cursor:default; }
+  .heat tfoot td { background:#fafcfb; font-size:.85rem; padding:4px 2px; }
+  .lg { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:middle; margin:0 4px 0 10px; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:999px; font-size:.8rem; background:#fdecea; color:var(--bad); margin-left:6px; }
+  .tag.h { background:#fdebd0; color:#9c640c; }
+  @media print { .noprint { display:none !important; } body { background:#fff; } .box { box-shadow:none; border:1px solid #ddd; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="v-login" class="box login">
+    <h1>👩‍🏫 老師班級後台</h1>
+    <p class="sub">數學英雄傳：看自己班上的作答情形</p>
+    <label for="cls">班級</label>
+    <select id="cls"></select>
+    <label for="pw">班級密碼</label>
+    <input id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="6 位數密碼">
+    <div class="row" style="margin-top:16px"><button class="pri" id="go">進入後台</button><a href="index.html" style="margin-left:auto;color:var(--gd)">← 回數學英雄傳</a></div>
+    <div class="msg" id="msg"></div>
+    <p class="hint">密碼由教務處（或校長）提供，一班一組。輸錯 5 次會鎖 10 分鐘。</p>
+  </div>
+
+  <div id="v-dash" class="hidden">
+    <div class="row noprint" style="justify-content:space-between">
+      <div><h1 id="title"></h1><p class="sub" id="stamp"></p></div>
+      <div class="row">
+        <button id="refresh">🔄 重新整理</button>
+        <button id="csv">⬇ 匯出 Excel(CSV)</button>
+        <button id="print">🖨 列印</button>
+        <button id="logout">登出</button>
+      </div>
+    </div>
+    <div class="box noprint row">
+      <span>期間</span>
+      <select id="f-days"><option value="0">全部</option><option value="7">最近 7 天</option><option value="30" selected>最近 30 天</option><option value="90">最近 90 天</option></select>
+      <span>年級單元</span>
+      <select id="f-grade"></select>
+      <span>題型</span>
+      <select id="f-kind"><option value="all">一般＋難題</option><option value="n">只看一般題</option><option value="h">只看難題</option></select>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="box" style="margin-top:16px" id="sum-box">
+      <h2 id="sum-h">📋 學生總表</h2>
+      <p class="hint">點欄位名稱可以排序。灰色＝這段期間還沒作答；平均低於 60 分以紅字標示。趨勢是最近 10 次分數。</p>
+      <div class="scroll"><table id="sum"></table></div>
+    </div>
+    <div class="box" id="heat-box">
+      <h2>🗺️ 單元熱力圖（每位學生在各單元的最高分）</h2>
+      <p class="hint">
+        <span class="lg" style="background:#1e8449"></span>90 以上
+        <span class="lg" style="background:#82e0aa"></span>80–89
+        <span class="lg" style="background:#f9e79f"></span>60–79
+        <span class="lg" style="background:#f5b7b1"></span>60 以下
+        <span class="lg" style="background:#eef1ef"></span>還沒做
+      </p>
+      <div class="scroll"><table class="heat" id="heat"></table></div>
+    </div>
+    <div class="box" id="unit-box">
+      <h2>📊 各單元班平均</h2>
+      <div class="scroll" id="unitbars"></div>
+    </div>
+    <div class="box">
+      <h2>🕒 最近作答紀錄</h2>
+      <div class="scroll"><table id="recent"></table></div>
+    </div>
+  </div>
+</div>
+
+<script src="questions.js"></script>
+<script src="roster.js"></script>
+<script>
+(function () {
+  'use strict';
+  const BACKEND = 'https://script.google.com/macros/s/AKfycbz6-jx-OEZqJEn6hveqlfZILhd3mhcSrEFqv_19W2SMwGSLN_HVnt8FMzZvMTytvqMUEw/exec';
+  const $ = id => document.getElementById(id);
+  const GRADES = ['1上','1下','2上','2下','3上','3下','4上','4下','5上','5下','6上','6下'];
+  const CNG = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
+  const DAY = 86400000;
+  function el(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    if (props) for (const k in props) { if (k === 'class') e.className = props[k]; else if (k === 'style') e.style.cssText = props[k]; else if (k.startsWith('on')) e[k] = props[k]; else e.setAttribute(k, props[k]); }
+    kids.flat().forEach(c => { if (c != null) e.append(c); });
+    return e;
+  }
+
+  // 登入選單
+  Object.keys(window.ROSTER || {}).forEach(c => $('cls').append(el('option', { value: c }, c)));
+  $('cls').append(el('option', { value: '全校' }, '全校（校長／教務處）'));
+  try { const last = localStorage.getItem('mh_t_cls'); if (last) $('cls').value = last; } catch (e) { /* 忽略 */ }
+
+  let cred = null, data = null;
+  async function fetchReport(cls, pw) {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const r = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'report', cls, pw }), signal: ctl.signal });
+      const t = (await r.text()).trim();
+      try { return JSON.parse(t); } catch (e) { return { ok: false, err: 'old', raw: t }; }
+    } catch (e) { return { ok: false, err: 'net' }; } finally { clearTimeout(tm); }
+  }
+  async function login() {
+    const cls = $('cls').value, pw = $('pw').value.trim();
+    if (!pw) { $('msg').textContent = '請輸入班級密碼。'; return; }
+    $('go').disabled = true; $('msg').style.color = 'var(--mut)'; $('msg').textContent = '讀取中，請稍候…';
+    const res = await fetchReport(cls, pw);
+    $('go').disabled = false; $('msg').style.color = '';
+    if (!res.ok) {
+      $('msg').textContent = { denied: '❌ 密碼不對。', locked: '⛔ 輸錯太多次，請 10 分鐘後再試。', nopw: '後台還沒建立「班級密碼」，請通知教務處。', net: '連不到後台，請檢查網路後再試。', old: '後台還沒開通老師查詢功能，請通知教務處更新 Apps Script。' }[res.err] || ('發生錯誤：' + (res.msg || res.err));
+      return;
+    }
+    cred = { cls, pw }; data = res;
+    try { localStorage.setItem('mh_t_cls', cls); } catch (e) { /* 忽略 */ }
+    setupFilters(); render();
+    $('v-login').classList.add('hidden'); $('v-dash').classList.remove('hidden');
+  }
+  $('go').onclick = login;
+  $('pw').onkeydown = e => { if (e.key === 'Enter') login(); };
+  $('logout').onclick = () => { cred = null; data = null; $('pw').value = ''; $('msg').textContent = ''; $('v-dash').classList.add('hidden'); $('v-login').classList.remove('hidden'); };
+  $('refresh').onclick = async () => { if (!cred) return; $('refresh').disabled = true; const r = await fetchReport(cred.cls, cred.pw); $('refresh').disabled = false; if (r.ok) { data = r; render(); } else alert('重新整理失敗，請稍後再試。'); };
+  $('print').onclick = () => window.print();
+
+  // 單元 → 年級（同名單元以班級年級優先）
+  const unitGrades = {};
+  GRADES.forEach(g => (window.QB[g] || []).forEach((u, i) => { (unitGrades[u.unit] = unitGrades[u.unit] || []).push({ g, i }); }));
+  function gradeOf(unitName, cls) {
+    const base = unitName.replace(/（難題）$/, '');
+    const c = unitGrades[base]; if (!c) return null;
+    const cg = CNG[(cls || '')[0]];
+    const pick = c.find(x => +x.g[0] === cg) || c[0];
+    return pick;
+  }
+  function setupFilters() {
+    const sel = $('f-grade'); sel.textContent = '';
+    sel.append(el('option', { value: 'all' }, '全部年級'));
+    GRADES.forEach(g => sel.append(el('option', { value: g }, g)));
+    let def = 'all';
+    if (data.cls !== '全校') {
+      const cg = CNG[data.cls[0]];
+      const cnt = {};
+      data.rows.forEach(r => { const p = gradeOf(r[4], r[1]); if (p && +p.g[0] === cg) cnt[p.g] = (cnt[p.g] || 0) + 1; });
+      const sem = new Date().getMonth() >= 1 && new Date().getMonth() <= 6 ? '下' : '上';
+      def = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || (cg + sem);
+    }
+    sel.value = def;
+  }
+  ['f-days', 'f-grade', 'f-kind'].forEach(id => $(id).onchange = () => render());
+
+  const fmtT = t => { if (!t) return ''; const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : null;
+  const colorOf = s => s == null ? '#eef1ef' : s >= 90 ? '#1e8449' : s >= 80 ? '#82e0aa' : s >= 60 ? '#f9e79f' : '#f5b7b1';
+  const inkOf = s => s != null && s >= 90 ? '#fff' : '#333';
+  function spark(scores) {
+    if (!scores.length) return '';
+    const w = 90, h = 24, n = scores.length;
+    const pts = scores.map((s, i) => [n === 1 ? w / 2 : 3 + i * (w - 6) / (n - 1), h - 3 - (h - 6) * s / 100]);
+    const d = document.createElement('span');
+    d.innerHTML = '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><line x1="0" y1="' + (h - 3 - (h - 6) * .6) + '" x2="' + w + '" y2="' + (h - 3 - (h - 6) * .6) + '" stroke="#f5b7b1" stroke-dasharray="2 2"/><polyline points="' + pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ') + '" fill="none" stroke="#28a745" stroke-width="2"/>' + pts.map(p => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.2" fill="#1e7e34"/>').join('') + '</svg>';
+    return d.firstChild;
+  }
+
+  let sortKey = 'seat', sortDir = 1;
+  function render() {
+    const all = data.cls === '全校';
+    $('title').textContent = all ? '全校　數學英雄傳後台' : data.cls + '　班級後台';
+    $('stamp').textContent = '資料更新：' + fmtT(data.now) + '　共 ' + data.rows.length + ' 筆作答紀錄';
+    const days = +$('f-days').value, gsel = $('f-grade').value, kind = $('f-kind').value;
+    const since = days ? Date.now() - days * DAY : 0;
+    const rows = data.rows.filter(r => {
+      if (since && r[0] && r[0] < since) return false;
+      const hard = /（難題）$/.test(r[4]);
+      if (kind === 'n' && hard) return false;
+      if (kind === 'h' && !hard) return false;
+      if (gsel !== 'all') { const p = gradeOf(r[4], r[1]); if (!p || p.g !== gsel) return false; }
+      return true;
+    });
+    // 學生
+    const key = (c, s) => c + '|' + s;
+    const st = new Map();
+    data.roster.forEach(([c, s, n]) => st.set(key(c, s), { c, s, n, sc: [], last: null, lastT: 0 }));
+    rows.slice().sort((a, b) => a[0] - b[0]).forEach(r => {
+      const k = key(r[1], r[2]);
+      if (!st.has(k)) st.set(k, { c: r[1], s: r[2], n: r[3], sc: [], last: null, lastT: 0 });
+      const o = st.get(k); o.sc.push(r[5]); o.last = r[5]; o.lastT = r[0];
+    });
+    const students = [...st.values()];
+    const active = students.filter(o => o.sc.length);
+    const allScores = rows.map(r => r[5]);
+    const low = active.filter(o => avg(o.sc) < 60).length, none = students.length - active.length;
+    // 卡片
+    const cards = $('cards'); cards.textContent = '';
+    const card = (v, t, warn) => cards.append(el('div', { class: 'card' + (warn ? ' warn' : '') }, el('b', null, String(v)), el('span', null, t)));
+    card(students.length, all ? '全校學生' : '全班學生');
+    card(active.length, '這段期間有作答');
+    card(rows.length, '作答次數');
+    card(allScores.length ? avg(allScores) : '—', '平均分數');
+    card(none, '還沒作答', none > 0);
+    card(low, '平均低於 60 分', low > 0);
+
+    // 學生總表
+    const cols = [['seat', '座號'], ['name', '姓名', 'l'], ['cnt', '次數'], ['avg', '平均'], ['max', '最高'], ['last', '最近分數'], ['lastT', '最近作答'], ['trend', '趨勢', 'l']];
+    if (all) cols.unshift(['cls', '班級']);
+    const val = (o, k) => ({ cls: o.c, seat: +o.s || 0, name: o.n, cnt: o.sc.length, avg: o.sc.length ? avg(o.sc) : -1, max: o.sc.length ? Math.max(...o.sc) : -1, last: o.last == null ? -1 : o.last, lastT: o.lastT })[k];
+    students.sort((a, b) => {
+      if (all && sortKey === 'seat') { const c = a.c.localeCompare(b.c, 'zh-Hant'); if (c) return c; }
+      const x = val(a, sortKey), y = val(b, sortKey);
+      return (x > y ? 1 : x < y ? -1 : 0) * sortDir;
+    });
+    const T = $('sum'); T.textContent = '';
+    T.append(el('tr', null, cols.map(([k, t, l]) => el('th', { class: l || '', onclick: () => { if (k === 'trend') return; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'seat' || k === 'name' || k === 'cls') ? 1 : -1; } render(); } }, t + (sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : '')))));
+    students.forEach(o => {
+      const a = o.sc.length ? avg(o.sc) : null;
+      const tr = el('tr', { class: !o.sc.length ? 'none' : a < 60 ? 'low' : '' });
+      if (all) tr.append(el('td', null, o.c));
+      tr.append(el('td', null, o.s), el('td', { class: 'l' }, o.n, !o.sc.length ? el('span', { class: 'tag' }, '未作答') : a < 60 ? el('span', { class: 'tag h' }, '需關心') : null),
+        el('td', null, String(o.sc.length)), el('td', { class: 'avg' }, a == null ? '—' : String(a)), el('td', null, o.sc.length ? String(Math.max(...o.sc)) : '—'),
+        el('td', null, o.last == null ? '—' : String(o.last)), el('td', null, fmtT(o.lastT)), el('td', { class: 'l' }, spark(o.sc.slice(-10))));
+      T.append(tr);
+    });
+
+    // 熱力圖與單元平均（全校模式改成各班比較）
+    const H = $('heat'); H.textContent = ''; const UB = $('unitbars'); UB.textContent = '';
+    let units = [];
+    if (gsel !== 'all') units = (window.QB[gsel] || []).map(u => u.unit);
+    else { const seen = new Set(); rows.forEach(r => seen.add(r[4].replace(/（難題）$/, ''))); units = [...seen]; }
+    const ucols = [];
+    units.forEach(u => { if (kind !== 'h') ucols.push({ u, h: false }); if (kind !== 'n') ucols.push({ u, h: true }); });
+    const shown = ucols.filter(c => kind !== 'all' || !c.h || rows.some(r => r[4] === c.u + '（難題）'));
+    $('heat-box').classList.toggle('hidden', !shown.length);
+    if (shown.length) {
+      const bestOf = (o, c) => { let b = null; rows.forEach(r => { if (key(r[1], r[2]) === key(o.c, o.s) && r[4] === c.u + (c.h ? '（難題）' : '')) b = b == null ? r[5] : Math.max(b, r[5]); }); return b; };
+      const head = el('tr', null, all ? el('th', null, '班級') : null, el('th', null, '座號'), el('th', { class: 'l' }, '姓名'), shown.map(c => el('th', { class: 'u', title: c.u }, (c.h ? '🔥 ' : '') + c.u.replace(/^第(\d+)單元\s*/, '$1 '))));
+      H.append(head);
+      const colScores = shown.map(() => []);
+      students.forEach(o => {
+        const tr = el('tr', null, all ? el('td', null, o.c) : null, el('td', null, o.s), el('td', { class: 'l', style: 'padding:0 8px' }, o.n));
+        shown.forEach((c, j) => { const b = bestOf(o, c); if (b != null) colScores[j].push(b); tr.append(el('td', { class: 'c', style: 'background:' + colorOf(b) + ';color:' + inkOf(b) }, b == null ? '' : String(b))); });
+        H.append(tr);
+      });
+      const tf = el('tfoot');
+      tf.append(el('tr', null, all ? el('td') : null, el('td'), el('td', { class: 'l', style: 'padding:4px 8px' }, '班平均'), colScores.map(a => el('td', null, a.length ? String(avg(a)) : ''))));
+      tf.append(el('tr', null, all ? el('td') : null, el('td'), el('td', { class: 'l', style: 'padding:4px 8px' }, '完成人數'), colScores.map(a => el('td', null, a.length + '/' + students.length))));
+      H.append(tf);
+      // 單元平均長條
+      const W = 560;
+      shown.forEach((c, j) => {
+        const a = colScores[j].length ? avg(colScores[j]) : null;
+        const row = el('div', { style: 'display:flex;align-items:center;gap:8px;margin:4px 0' },
+          el('div', { style: 'width:230px;text-align:right;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, (c.h ? '🔥 ' : '') + c.u),
+          el('div', { style: 'width:' + W + 'px;max-width:60vw;background:#eef1ef;border-radius:6px;height:20px;position:relative' },
+            a == null ? null : el('div', { style: 'width:' + a + '%;height:100%;border-radius:6px;background:' + colorOf(a) })),
+          el('div', { style: 'width:110px;font-size:.9rem' }, a == null ? '還沒有人做' : a + ' 分（' + colScores[j].length + ' 人）'));
+        UB.append(row);
+      });
+    }
+    $('unit-box').classList.toggle('hidden', !shown.length);
+
+    // 最近紀錄
+    const R = $('recent'); R.textContent = '';
+    R.append(el('tr', null, el('th', null, '時間'), all ? el('th', null, '班級') : null, el('th', null, '座號'), el('th', { class: 'l' }, '姓名'), el('th', { class: 'l' }, '單元'), el('th', null, '分數'), el('th', null, '用時')));
+    rows.slice().sort((a, b) => b[0] - a[0]).slice(0, 30).forEach(r => {
+      R.append(el('tr', null, el('td', null, fmtT(r[0])), all ? el('td', null, r[1]) : null, el('td', null, r[2]), el('td', { class: 'l' }, r[3]), el('td', { class: 'l' }, r[4]), el('td', { style: r[5] < 60 ? 'color:var(--bad);font-weight:700' : '' }, String(r[5])), el('td', null, r[6])));
+    });
+    if (!rows.length) R.append(el('tr', null, el('td', { colspan: 7, style: 'color:var(--mut)' }, '這段期間沒有作答紀錄。')));
+  }
+
+  // 匯出 CSV（Excel 可直接開）
+  $('csv').onclick = () => {
+    if (!data) return;
+    const lines = [['作答時間', '班級', '座號', '姓名', '單元', '分數', '用時']];
+    data.rows.slice().sort((a, b) => a[0] - b[0]).forEach(r => { const d = new Date(r[0]); lines.push([d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), r[1], r[2], r[3], r[4], r[5], r[6]]); });
+    const csv = '﻿' + lines.map(l => l.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: '數學英雄傳_' + data.cls + '_作答紀錄.csv' });
+    document.body.append(a); a.click(); a.remove();
+  };
+})();
+</script>
+</body>
+</html>
