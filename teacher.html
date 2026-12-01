@@ -42,6 +42,13 @@
   .lg { display:inline-block; width:14px; height:14px; border-radius:3px; vertical-align:middle; margin:0 4px 0 10px; }
   .tag { display:inline-block; padding:1px 8px; border-radius:999px; font-size:.8rem; background:#fdecea; color:var(--bad); margin-left:6px; }
   .tag.h { background:#fdebd0; color:#9c640c; }
+  .diag { border:3px solid #8e44ad; }
+  .diag h2 { color:#6c3483; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; background:#f4ecf7; color:#6c3483; margin:2px 4px 2px 0; font-size:.88rem; }
+  .mrow { cursor:pointer; } .mrow:hover td { background:#faf5fc; }
+  .ex td { background:#fcfafd; font-size:.88rem; text-align:left; white-space:normal; }
+  td.wrap, th.wrap { white-space:normal; text-align:left; }
+  button.mini { font-size:.85rem; padding:3px 10px; }
   @media print { .noprint { display:none !important; } body { background:#fff; } .box { box-shadow:none; border:1px solid #ddd; } }
 </style>
 </head>
@@ -91,6 +98,7 @@
       <select id="f-kind"><option value="all">一般＋難題</option><option value="n">只看一般題</option><option value="h">只看難題</option></select>
     </div>
     <div class="cards" id="cards"></div>
+    <div class="box diag hidden" id="diag" style="margin-top:16px"></div>
     <div class="box" style="margin-top:16px" id="sum-box">
       <h2 id="sum-h">📋 學生總表</h2>
       <p class="hint">點欄位名稱可以排序。灰色＝這段期間還沒作答；平均低於 60 分以紅字標示。趨勢是最近 10 次分數。</p>
@@ -110,6 +118,15 @@
     <div class="box" id="unit-box">
       <h2>📊 各單元班平均</h2>
       <div class="scroll" id="unitbars"></div>
+    </div>
+    <div class="box" id="mis-box">
+      <h2>🧠 迷思概念排行</h2>
+      <p class="hint">學生答錯時選的答案，對應到哪一種迷思概念。點一列可以看到是哪些題目、學生怎麼答。</p>
+      <div class="scroll"><table id="mis"></table></div>
+    </div>
+    <div class="box" id="con-box">
+      <h2>📉 概念答對率（最需要加強的 12 個）</h2>
+      <div class="scroll" id="con"></div>
     </div>
     <div class="box">
       <h2>🕒 最近作答紀錄</h2>
@@ -271,6 +288,15 @@
       if (gsel !== 'all') { const p = gradeOf(r[4], r[1]); if (!p || p.g !== gsel) return false; }
       return true;
     });
+    // 每題明細（迷思概念）
+    curDet = (data.det || []).filter(d => {
+      if (since && d[0] && d[0] < since) return false;
+      const hard = /（難題）$/.test(d[5]);
+      if (kind === 'n' && hard) return false;
+      if (kind === 'h' && !hard) return false;
+      if (gsel !== 'all') { const g = d[4] || ((gradeOf(d[5], d[1]) || {}).g); if (g !== gsel) return false; }
+      return true;
+    });
     // 學生
     const key = (c, s) => c + '|' + s;
     const st = new Map();
@@ -295,7 +321,7 @@
     card(low, '平均低於 60 分', low > 0);
 
     // 學生總表
-    const cols = [['seat', '座號'], ['name', '姓名', 'l'], ['cnt', '次數'], ['avg', '平均'], ['max', '最高'], ['last', '最近分數'], ['lastT', '最近作答'], ['trend', '趨勢', 'l']];
+    const cols = [['seat', '座號'], ['name', '姓名', 'l'], ['cnt', '次數'], ['avg', '平均'], ['max', '最高'], ['last', '最近分數'], ['lastT', '最近作答'], ['trend', '趨勢', 'l'], ['diag', '迷思診斷']];
     if (all) cols.unshift(['cls', '班級']);
     const val = (o, k) => ({ cls: o.c, seat: +o.s || 0, name: o.n, cnt: o.sc.length, avg: o.sc.length ? avg(o.sc) : -1, max: o.sc.length ? Math.max(...o.sc) : -1, last: o.last == null ? -1 : o.last, lastT: o.lastT })[k];
     students.sort((a, b) => {
@@ -304,14 +330,15 @@
       return (x > y ? 1 : x < y ? -1 : 0) * sortDir;
     });
     const T = $('sum'); T.textContent = '';
-    T.append(el('tr', null, cols.map(([k, t, l]) => el('th', { class: l || '', onclick: () => { if (k === 'trend') return; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'seat' || k === 'name' || k === 'cls') ? 1 : -1; } render(); } }, t + (sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : '')))));
+    T.append(el('tr', null, cols.map(([k, t, l]) => el('th', { class: l || '', onclick: () => { if (k === 'trend' || k === 'diag') return; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'seat' || k === 'name' || k === 'cls') ? 1 : -1; } render(); } }, t + (sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : '')))));
     students.forEach(o => {
       const a = o.sc.length ? avg(o.sc) : null;
       const tr = el('tr', { class: !o.sc.length ? 'none' : a < 60 ? 'low' : '' });
       if (all) tr.append(el('td', null, o.c));
       tr.append(el('td', null, o.s), el('td', { class: 'l' }, o.n, !o.sc.length ? el('span', { class: 'tag' }, '未作答') : a < 60 ? el('span', { class: 'tag h' }, '需關心') : null),
         el('td', null, String(o.sc.length)), el('td', { class: 'avg' }, a == null ? '—' : String(a)), el('td', null, o.sc.length ? String(Math.max(...o.sc)) : '—'),
-        el('td', null, o.last == null ? '—' : String(o.last)), el('td', null, fmtT(o.lastT)), el('td', { class: 'l' }, spark(o.sc.slice(-10))));
+        el('td', null, o.last == null ? '—' : String(o.last)), el('td', null, fmtT(o.lastT)), el('td', { class: 'l' }, spark(o.sc.slice(-10))),
+        el('td', null, misCount(o) ? el('button', { class: 'mini', onclick: () => showDiag(o) }, '🔍 ' + misCount(o) + ' 項') : '—'));
       T.append(tr);
     });
 
@@ -352,6 +379,10 @@
     }
     $('unit-box').classList.toggle('hidden', !shown.length);
 
+    // 每題明細（迷思概念）
+    renderMis(); renderConcepts();
+    if (diagFor) { const o = students.find(x => x.c === diagFor.c && x.s === diagFor.s); if (o) showDiag(o, true); else $('diag').classList.add('hidden'); }
+
     // 最近紀錄
     const R = $('recent'); R.textContent = '';
     R.append(el('tr', null, el('th', null, '時間'), all ? el('th', null, '班級') : null, el('th', null, '座號'), el('th', { class: 'l' }, '姓名'), el('th', { class: 'l' }, '單元'), el('th', null, '分數'), el('th', null, '用時')));
@@ -359,6 +390,81 @@
       R.append(el('tr', null, el('td', null, fmtT(r[0])), all ? el('td', null, r[1]) : null, el('td', null, r[2]), el('td', { class: 'l' }, r[3]), el('td', { class: 'l' }, r[4]), el('td', { style: r[5] < 60 ? 'color:var(--bad);font-weight:700' : '' }, String(r[5])), el('td', null, r[6])));
     });
     if (!rows.length) R.append(el('tr', null, el('td', { colspan: 7, style: 'color:var(--mut)' }, '這段期間沒有作答紀錄。')));
+  }
+
+  // ---------- 迷思概念 ----------
+  let curDet = [], diagFor = null;
+  const misLabel = d => d[12] || (d[8] === '（未作答）' ? '未作答' : '其他錯誤（未對應到迷思概念）');
+  const sKey = d => d[1] + '|' + d[2];
+  function misCount(o) { const set = new Set(); curDet.forEach(d => { if (!d[10] && sKey(d) === o.c + '|' + o.s && misLabel(d) !== '未作答') set.add(misLabel(d)); }); return set.size; }
+  function groupMis(list) {
+    const m = new Map();
+    list.forEach(d => {
+      if (d[10]) return;
+      const k = misLabel(d); if (!m.has(k)) m.set(k, { k, n: 0, stu: new Map(), con: new Set(), ex: [] });
+      const g = m.get(k); g.n++; g.stu.set(sKey(d), d[2] + ' ' + d[3]); if (d[11]) g.con.add(d[11]); g.ex.push(d);
+    });
+    return [...m.values()].sort((a, b) => (a.k === '未作答') - (b.k === '未作答') || b.stu.size - a.stu.size || b.n - a.n);
+  }
+  function exTable(list, showWho) {
+    const t = el('table');
+    t.append(el('tr', null, el('th', null, '時間'), showWho ? el('th', null, '學生') : null, el('th', { class: 'wrap' }, '單元'), el('th', { class: 'wrap' }, '題目'), el('th', { class: 'wrap' }, '學生答案'), el('th', { class: 'wrap' }, '正確答案')));
+    list.slice().sort((a, b) => b[0] - a[0]).slice(0, 30).forEach(d => t.append(el('tr', null, el('td', null, fmtT(d[0])), showWho ? el('td', null, (data.cls === '全校' ? d[1] + ' ' : '') + d[2] + ' ' + d[3]) : null,
+      el('td', { class: 'wrap' }, d[5]), el('td', { class: 'wrap' }, d[13] || ('第 ' + d[6] + ' 題')), el('td', { class: 'wrap', style: 'color:var(--bad)' }, d[8]), el('td', { class: 'wrap' }, d[9]))));
+    return t;
+  }
+  function renderMis() {
+    const T = $('mis'); T.textContent = '';
+    const gs = groupMis(curDet);
+    if (!gs.length) { T.append(el('tr', null, el('td', { style: 'color:var(--mut);white-space:normal' }, '這段期間沒有答錯的紀錄。（迷思概念要從學生用新版作答之後才開始累積。）'))); return; }
+    T.append(el('tr', null, el('th', { class: 'wrap' }, '迷思概念'), el('th', null, '人數'), el('th', null, '次數'), el('th', { class: 'wrap' }, '學生'), el('th', { class: 'wrap' }, '相關概念')));
+    gs.slice(0, 25).forEach(g => {
+      const tr = el('tr', { class: 'mrow' }, el('td', { class: 'wrap' }, el('b', null, g.k)), el('td', null, String(g.stu.size)), el('td', null, String(g.n)),
+        el('td', { class: 'wrap' }, [...g.stu.values()].map(x => el('span', { class: 'pill' }, x))), el('td', { class: 'wrap' }, [...g.con].join('、')));
+      const ex = el('tr', { class: 'ex hidden' }, el('td', { colspan: 5 }, exTable(g.ex, true)));
+      tr.onclick = () => ex.classList.toggle('hidden');
+      T.append(tr, ex);
+    });
+  }
+  function conceptStats(list) {
+    const m = new Map();
+    list.forEach(d => { if (!d[11]) return; if (!m.has(d[11])) m.set(d[11], { k: d[11], n: 0, ok: 0 }); const g = m.get(d[11]); g.n++; g.ok += d[10] ? 1 : 0; });
+    return [...m.values()].filter(g => g.n >= 2).map(g => Object.assign(g, { r: Math.round(g.ok / g.n * 100) })).sort((a, b) => a.r - b.r || b.n - a.n);
+  }
+  function conceptBars(stats, box) {
+    stats.slice(0, 12).forEach(g => box.append(el('div', { style: 'display:flex;align-items:center;gap:8px;margin:4px 0' },
+      el('div', { style: 'width:220px;text-align:right;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', title: g.k }, g.k),
+      el('div', { style: 'width:480px;max-width:55vw;background:#eef1ef;border-radius:6px;height:20px' }, el('div', { style: 'width:' + g.r + '%;height:100%;border-radius:6px;background:' + colorOf(g.r) })),
+      el('div', { style: 'width:120px;font-size:.9rem' }, g.r + '%（' + g.ok + '/' + g.n + ' 題）'))));
+  }
+  function renderConcepts() {
+    const box = $('con'); box.textContent = '';
+    const st = conceptStats(curDet);
+    $('con-box').classList.toggle('hidden', !st.length);
+    conceptBars(st, box);
+  }
+  function showDiag(o, quiet) {
+    diagFor = { c: o.c, s: o.s };
+    const mine = curDet.filter(d => sKey(d) === o.c + '|' + o.s);
+    const D = $('diag'); D.textContent = '';
+    D.append(el('div', { class: 'row', style: 'justify-content:space-between' },
+      el('h2', { style: 'margin:0' }, '🔍 個人迷思診斷：' + (data.cls === '全校' ? o.c + ' ' : '') + o.s + ' 號 ' + o.n),
+      el('button', { class: 'mini noprint', onclick: () => { diagFor = null; D.classList.add('hidden'); } }, '✕ 關閉')));
+    const wrongs = mine.filter(d => !d[10]);
+    D.append(el('p', { class: 'hint' }, '這段期間作答 ' + mine.length + ' 題，答錯 ' + wrongs.length + ' 題' + (mine.length ? '（答對率 ' + Math.round((mine.length - wrongs.length) / mine.length * 100) + '%）' : '') + '。'));
+    const gs = groupMis(mine);
+    if (gs.length) {
+      const t = el('table');
+      t.append(el('tr', null, el('th', { class: 'wrap' }, '迷思概念'), el('th', null, '次數'), el('th', { class: 'wrap' }, '相關概念'), el('th', { class: 'wrap' }, '建議')));
+      gs.forEach(g => t.append(el('tr', null, el('td', { class: 'wrap' }, el('b', null, g.k)), el('td', null, String(g.n)), el('td', { class: 'wrap' }, [...g.con].join('、')),
+        el('td', { class: 'wrap hint' }, g.k === '未作答' ? '提醒作答完整，留意時間是否足夠' : g.n >= 2 ? '重複出現，建議個別補救，用具體物或圖示重新說明' : '先留意，下次作答再觀察'))));
+      D.append(el('h3', null, '迷思概念'), el('div', { class: 'scroll' }, t));
+    } else D.append(el('p', null, '這段期間沒有答錯的紀錄 👍'));
+    const st = conceptStats(mine).filter(g => g.r < 80);
+    if (st.length) { const b = el('div'); conceptBars(st, b); D.append(el('h3', null, '答對率低於 80% 的概念'), b); }
+    if (wrongs.length) D.append(el('h3', null, '錯題紀錄（最近 30 題）'), el('div', { class: 'scroll' }, exTable(wrongs, false)));
+    D.classList.remove('hidden');
+    if (!quiet) D.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   // 匯出 CSV（Excel 可直接開）

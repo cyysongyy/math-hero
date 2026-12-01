@@ -642,7 +642,8 @@
     lastRun = { wrong };
     // 完整單元的第一次作答才寫入成績紀錄（錯題重做不覆蓋最高分）
     const NOW = Date.now();
-    if (!isRetry) sendLog({ action: 'log', name: player.name, cls: player.cls, seat: player.seat, grade: grade, unit: unit.unit + (isHard ? '（難題）' : ''), hard: isHard ? 1 : 0, score: score, right: right, total: items.length, duration: dur, seconds: sec, t: NOW });
+    if (!isRetry) sendLog({ action: 'log', name: player.name, cls: player.cls, seat: player.seat, grade: grade, unit: unit.unit + (isHard ? '（難題）' : ''), hard: isHard ? 1 : 0, score: score, right: right, total: items.length, duration: dur, seconds: sec, t: NOW,
+      det: details.map(d => [d.no, d.type, d.ok, String(d.ua).slice(0, 60), String(d.ca).slice(0, 60), d.concept || '', d.ok ? '' : (d.misc || (d.ua === '（未作答）' ? '未作答' : '')), d.ok ? '' : String(d.q).slice(0, 90)]) });
     if (!isRetry) saveRecord({ t: NOW, p: pid(), g: grade, u: unit.unit, h: isHard ? 1 : 0, s: score, r: right, n: items.length, d: dur, wk: ks });
     show('v-result');
   }

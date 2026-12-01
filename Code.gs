@@ -33,6 +33,8 @@ var SH_ROSTER = '學生名單';           // 每位學生一列（統計＋第1�
 var SH_PW = '班級密碼';
 var SH_ODD = 'Log_異常紀錄';          // 同一人同時登入時，不列入的成績
 var SH_CURVE = '個人進步曲線';
+var SH_DET = 'Log_作答明細';          // 每題一列（迷思概念分析用）
+var DET_HEAD = ['作答時間', '學生姓名', '班級', '座號', '年級分頁', '測驗單元', '題號', '題型', '學生答案', '正確答案', '是否答對', '用時秒數', '概念', '迷思概念', '題目'];
 var LOG_HEAD = ['登入時間', '學生姓名', '班級', '座號', 'emoji', '測驗單元', '分數', '考試時間'];
 var ROSTER_FIXED = ['班級', '座號', '姓名', '作答次數', '累計總分', '平均分', '最高分', '最近一次', '最近作答時間', '進步曲線'];
 var MAX_TRIES = 40;                   // 學生名單保留最近 40 次分數
@@ -123,9 +125,21 @@ function logScore_(b) {
     if (b.t && cache.get(dupKey)) return 'ok';
     sheet_(SH_LOG, LOG_HEAD).appendRow([when, name, cls, seat, '', unit, score, String(b.duration || '')]);
     updateRoster_(cls, seat, name, score, when);
+    writeDetails_(b, when, name, cls, seat, unit);
     if (b.t) cache.put(dupKey, '1', 21600);
     return 'ok';
   } finally { lock.releaseLock(); }
+}
+
+// 每題作答明細：學生答案、是否答對、概念、迷思概念
+function writeDetails_(b, when, name, cls, seat, unit) {
+  if (!b.det || !b.det.length) return;
+  var sh = sheet_(SH_DET, DET_HEAD);
+  if (sh.getLastColumn() < DET_HEAD.length) sh.getRange(1, 1, 1, DET_HEAD.length).setValues([DET_HEAD]);
+  var rows = b.det.map(function (d) {
+    return [when, name, cls, seat, String(b.grade || ''), unit, d[0], d[1], String(d[3] || ''), String(d[4] || ''), d[2] ? 'O' : 'X', '', String(d[5] || ''), String(d[6] || ''), String(d[7] || '')];
+  });
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, DET_HEAD.length).setValues(rows);
 }
 
 function rosterSheet_() {
@@ -176,6 +190,16 @@ function clearScores_(b) {
     var log = sheet_(SH_LOG, LOG_HEAD), roster = rosterSheet_();
     log.copyTo(ss).setName('備份_成績_' + stamp);
     roster.copyTo(ss).setName('備份_名單_' + stamp);
+    var det = ss.getSheetByName(SH_DET);
+    if (det && det.getLastRow() > 1) {
+      det.copyTo(ss).setName('備份_明細_' + stamp);
+      var dn = det.getLastRow(), dw = det.getLastColumn();
+      var dv = det.getRange(2, 1, dn - 1, dw).getValues();
+      var dk = dv.filter(function (r) { return !(scope === 'all' || String(r[2]).trim() === scope); });
+      det.getRange(2, 1, dn - 1, dw).clearContent();
+      if (dk.length) det.getRange(2, 1, dk.length, dw).setValues(dk);
+      if (dn - 1 > dk.length) det.deleteRows(dk.length + 2, dn - 1 - dk.length);
+    }
     // 刪除 Log 裡符合範圍的列
     var removed = 0, n = log.getLastRow();
     if (n > 1) {
@@ -286,7 +310,19 @@ function teacherReport_(b) {
       roster.push([rc, String(rv[k][1]).trim(), String(rv[k][2]).trim()]);
     }
   }
-  return { ok: true, cls: cls, rows: rows, roster: roster, now: Date.now() };
+  // 每題明細（迷思概念）：[時間, 班級, 座號, 姓名, 年級, 單元, 題號, 題型, 學生答案, 正確答案, 對錯, 概念, 迷思概念, 題目]
+  var det = [], ds = ss.getSheetByName(SH_DET);
+  if (ds && ds.getLastRow() > 1) {
+    var dv = ds.getRange(2, 1, ds.getLastRow() - 1, DET_HEAD.length).getValues();
+    for (var j = 0; j < dv.length; j++) {
+      var dc = String(dv[j][2]).trim();
+      if (!dc || (!all && dc !== cls)) continue;
+      var ok = String(dv[j][10]).trim() === 'O' ? 1 : 0;
+      det.push([time_(dv[j][0]), dc, String(dv[j][3]).trim(), String(dv[j][1]).trim(), String(dv[j][4]).trim(), String(dv[j][5]).trim(), Number(dv[j][6]) || 0, String(dv[j][7]),
+        ok ? '' : String(dv[j][8]), ok ? '' : String(dv[j][9]), ok, String(dv[j][12]), ok ? '' : String(dv[j][13]), ok ? '' : String(dv[j][14] || '')]);
+    }
+  }
+  return { ok: true, cls: cls, rows: rows, roster: roster, det: det, now: Date.now() };
 }
 // 時間欄可能是日期，也可能是「2026/11/11 下午 1:57:15」這種文字
 function time_(x) {
