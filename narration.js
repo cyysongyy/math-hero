@@ -16,7 +16,7 @@ window.CUES = {"teacher-guide": [[0.4, "各位老師好，這是數學英雄傳�
     btn.disabled = !voice;
     if (auto && !touched && voice && !on) { on = true; v.muted = true; }
     btn.textContent = '🔊 切換旁白聲音';
-    box.style.display = voice ? '' : 'none';
+    box.style.display = 'none';   // 不顯示按鈕：有國語語音就自動使用
     note.textContent = '';
   }
   if (ok) { pick(); speechSynthesis.onvoiceschanged = pick; setTimeout(pick, 800); } else pick();
