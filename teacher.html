@@ -137,13 +137,12 @@
 
   // 登入選單
   Object.keys(window.ROSTER || {}).forEach(c => $('cls').append(el('option', { value: c }, c)));
-  $('cls').append(el('option', { value: '全校' }, '全校（校長／教務處）'));
   // 專屬連結：teacher.html?c=1（一年級）… ?c=6、?c=一甲、?c=all（全校）→ 固定班級，只顯示密碼框
   const qc = new URLSearchParams(location.search).get('c');
   let fixed = null;
   if (qc) {
     const names = Object.keys(window.ROSTER || {});
-    if (/^(all|全校)$/i.test(qc)) fixed = '全校';
+    if (/^(all|全校)$/i.test(qc)) { fixed = '全校'; $('cls').append(el('option', { value: '全校' }, '全校')); }
     else if (/^[1-6]$/.test(qc)) fixed = names.find(n => n[0] === '一二三四五六'[+qc - 1]) || null;
     else if (names.includes(qc)) fixed = qc;
   }
@@ -177,7 +176,7 @@
       $('msg').textContent = { denied: '❌ 密碼不對。', locked: '⛔ 輸錯太多次，請 10 分鐘後再試。', nopw: '後台還沒建立「班級密碼」，請通知教務處。', net: '連不到後台，請檢查網路後再試。', old: '後台還沒開通老師查詢功能，請通知教務處更新 Apps Script。' }[res.err] || ('發生錯誤：' + (res.msg || res.err));
       return;
     }
-    cred = { cls, pw }; data = res;
+    cred = { cls: res.cls || cls, pw }; data = res;
     try { localStorage.setItem('mh_t_cls', cls); } catch (e) { /* 忽略 */ }
     setupFilters(); render();
     $('v-login').classList.add('hidden'); $('v-dash').classList.remove('hidden');

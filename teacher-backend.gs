@@ -14,6 +14,8 @@
  *    試算表會多一個「班級密碼」分頁，每班（含「全校」）預設密碼都是 001。
  *    老師第一次用 001 登入時，系統會要求設定自己的密碼，之後就用自己的密碼。
  *    老師忘記密碼：把那一班「老師自訂密碼」那格清空，就恢復成 001，重新設定。
+ *    校長：網頁上不會出現「全校」。請先打開 teacher.html?c=all，用 001 登入設定校長密碼；
+ *    之後在任何一班的後台網址輸入校長密碼，就會看到全校。
  * 5. 右上「部署」→「管理部署作業」→ 鉛筆圖示 → 版本選「新版本」→「部署」。
  *    （網址不會變，學生端不用改。）
  ******************************************************************/
@@ -66,6 +68,11 @@ function teacherAuth_(cls, pw) {
     if (row.hash) { if (teacherHash_(cls, pw) === row.hash) res = { ok: true, mustSet: false, sh: sh, row: row }; }
     else if (row.code && pw === row.code) res = { ok: true, mustSet: true, sh: sh, row: row };
   }
+  // 校長：在任何一班的頁面輸入「全校」的自訂密碼，就能看全校（不需要另外的網頁）
+  if (!res && cls !== '全校') {
+    var top = teacherRow_(sh, '全校');
+    if (top && top.hash && teacherHash_('全校', pw) === top.hash) res = { ok: true, mustSet: false, sh: sh, row: top, asAll: true };
+  }
   if (!res) { cache.put(key, String(fails + 1), 600); return { ok: false, err: 'denied' }; }
   cache.remove(key);
   return res;
@@ -78,6 +85,7 @@ function teacherSetPw_(body) {
   try {
     var auth = teacherAuth_(cls, oldpw);
     if (!auth.ok) return auth;
+    if (auth.asAll) { cls = '全校'; }
     if (np === auth.row.code) return { ok: false, err: 'same' };
     auth.sh.getRange(auth.row.r, 3, 1, 3).setValues([[teacherHash_(cls, np), '老師已改成自訂密碼（清空這格＝恢復預設密碼）', new Date()]]);
     return { ok: true };
@@ -90,6 +98,7 @@ function teacherReport_(body) {
   if (!auth.ok) return auth;
   if (auth.mustSet) return { ok: false, err: 'mustset' };
   var ss = teacherSS_();
+  if (auth.asAll) cls = '全校';
   var all = (cls === '全校');
 
   var rows = [];
