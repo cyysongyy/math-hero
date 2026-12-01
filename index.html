@@ -77,6 +77,9 @@
   .fig { margin:4px 0 14px; display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
   .fig svg { max-width:100%; height:auto; }
   .opt svg { vertical-align:middle; margin-left:10px; }
+  .figtbl { border-collapse:collapse; font-size:1.05rem; }
+  .figtbl th, .figtbl td { border:2px solid #85929e; padding:6px 14px; text-align:center; }
+  .figtbl th { background:#eaf2f8; }
   .bookcell > button:first-child { border-color:#8e44ad; color:#6c3483; background:#f8f0fc; }
   .booknote { background:#f8f0fc; border:2px solid #d7b5e8; border-radius:12px; padding:10px 14px; margin:10px 0; color:#4a235a; }
 </style>
@@ -164,6 +167,7 @@
 <script src="hard.js"></script>
 <script src="roster.js"></script>
 <script src="zhuyin.js"></script>
+<script src="figures.js"></script>
 <script>
 (function () {
   "use strict";
@@ -377,6 +381,7 @@
         }
       }
     }
+    if (!out.length && window.MHFIG) { try { window.MHFIG.extra(t, grade, U).forEach(x => out.push(x)); } catch (e) { /* 配圖失敗不影響作答 */ } }
     if (!out.length) return null;
     const box = el('div', { class: 'fig' }); out.forEach(x => box.append(x)); return box;
   }
@@ -533,7 +538,9 @@
           const r = el('input', { type: 'radio', name: 'a' + i, value: String(j) });
           r.onchange = () => { card.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); lab.classList.add('sel'); progress(); };
           lab.append(r, String.fromCharCode(65 + j) + '． ', zy(o.t));
-          const oc = parseClock(o.t); if (oc && oc.longPos != null && oc.shortPos != null) lab.append(clockSVG(oc.longPos, oc.shortPos, 90));
+          const oc = parseClock(o.t);
+          if (oc && oc.longPos != null && oc.shortPos != null) lab.append(clockSVG(oc.longPos, oc.shortPos, 90));
+          else if (window.MHFIG) { const ic = window.MHFIG.optionIcon(o.t); if (ic) lab.append(ic); }
           card.append(lab);
         });
       } else {
