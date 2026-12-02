@@ -334,7 +334,7 @@
     $('stamp').textContent = '資料更新：' + fmtT(data.now) + '　共 ' + data.rows.length + ' 筆作答紀錄';
     const days = +$('f-days').value, gsel = $('f-grade').value, kind = $('f-kind').value;
     const since = days ? Date.now() - days * DAY : 0;
-    const rows = data.rows.filter(r => {
+    let rows = data.rows.filter(r => {
       if (since && r[0] && r[0] < since) return false;
       const hard = /（難題）$/.test(r[4]);
       if (kind === 'n' && hard) return false;
@@ -354,10 +354,15 @@
     // 學生
     const key = (c, s) => c + '|' + s;
     const st = new Map();
-    data.roster.forEach(([c, s, n]) => st.set(key(c, s), { c, s, n, sc: [], last: null, lastT: 0 }));
+    // 學生名單以網站的 roster.js 為準（試算表「學生名單」可能有舊的或測試用的列）
+    const RS = window.ROSTER || {};
+    const rl = Object.keys(RS).length ? Object.keys(RS).filter(c => all || c === data.cls).flatMap(c => RS[c].map(([s, n]) => [c, String(s), n])) : data.roster;
+    rl.forEach(([c, s, n]) => st.set(key(c, s), { c, s, n, sc: [], last: null, lastT: 0 }));
+    const inR = r => st.has(key(r[1], r[2]));
+    rows = rows.filter(inR); curDet = curDet.filter(inR);
     rows.slice().sort((a, b) => a[0] - b[0]).forEach(r => {
       const k = key(r[1], r[2]);
-      if (!st.has(k)) st.set(k, { c: r[1], s: r[2], n: r[3], sc: [], last: null, lastT: 0 });
+      if (!st.has(k)) return;   // 不在名單上的（測試或已轉出）不列入
       const o = st.get(k); o.sc.push(r[5]); o.last = r[5]; o.lastT = r[0];
     });
     const students = [...st.values()];
