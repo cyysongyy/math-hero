@@ -6,54 +6,51 @@
 <title>數學英雄傳 · 校長後台</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
 <style>
-body { background:#f0f4f8; font-family:"Microsoft JhengHei",sans-serif; min-height:100vh; }
-#loginScreen { display:flex; align-items:center; justify-content:center; min-height:100vh; }
-.login-box { background:white; border-radius:24px; padding:2.5rem 2rem; box-shadow:0 12px 40px rgba(0,0,0,0.12); width:360px; text-align:center; }
-.login-logo { font-size:3.5rem; margin-bottom:.5rem; }
-.top-nav { background:#1a4fa0; padding:.75rem 1.5rem; display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
-.top-nav-brand { color:white; font-weight:700; font-size:1.1rem; margin-right:auto; }
-.top-nav .btn { font-size:.85rem; }
-.stat-card { background:white; border-radius:14px; padding:1.2rem 1rem; box-shadow:0 2px 10px rgba(0,0,0,0.07); text-align:center; }
-.stat-num  { font-size:1.8rem; font-weight:700; color:#1a4fa0; }
-.stat-lbl  { font-size:.8rem; color:#6b7280; margin-top:.15rem; }
-.tab-bar { display:flex; gap:.5rem; margin-bottom:1.25rem; flex-wrap:wrap; }
-.tab-btn { padding:.45rem 1.1rem; border-radius:50px; border:2px solid #1a4fa0; color:#1a4fa0; background:white; font-size:.9rem; cursor:pointer; transition:.15s; }
-.tab-btn.active { background:#1a4fa0; color:white; }
-.tab-btn:hover:not(.active) { background:#e8f0fb; }
-.class-card { background:white; border-radius:16px; padding:1.25rem; box-shadow:0 3px 12px rgba(0,0,0,0.07); height:100%; }
-.winner-block { border-radius:12px; padding:1rem; margin-top:.75rem; }
-.winner-top  { background:#f0fdf4; border-left:5px solid #22c55e; }
-.winner-imp  { background:#fff7ed; border-left:5px solid #f97316; }
-.winner-name { font-size:1.15rem; font-weight:700; margin:.2rem 0 .15rem; }
-.winner-sub  { font-size:.8rem; color:#6b7280; }
-.gashapon-badge { display:inline-block; background:linear-gradient(135deg,#ff6b6b,#feca57); color:white; border-radius:50px; padding:3px 10px; font-size:.75rem; font-weight:700; margin-top:.4rem; }
-.hard-badge { background:#dc2626; color:white; border-radius:4px; padding:1px 6px; font-size:.7rem; font-weight:700; margin-left:.4rem; }
-.no-data { color:#9ca3af; font-size:.85rem; text-align:center; padding:.75rem 0; }
-#scoresTable thead th { background:#1a4fa0; color:white; font-weight:500; font-size:.85rem; white-space:nowrap; }
-#scoresTable tbody td { font-size:.85rem; vertical-align:middle; }
-.hard-score { color:#dc2626; font-weight:700; }
-.announce-box { background:white; border-radius:16px; padding:1.5rem; box-shadow:0 3px 12px rgba(0,0,0,0.07); }
-.announce-preview { background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; min-height:80px; padding:1rem; white-space:pre-wrap; color:#374151; font-size:.95rem; }
-.loading-overlay { position:fixed; inset:0; background:rgba(255,255,255,.85); display:flex; align-items:center; justify-content:center; z-index:9999; flex-direction:column; gap:1rem; }
-.spinner { width:48px; height:48px; border:5px solid #e5e7eb; border-top-color:#1a4fa0; border-radius:50%; animation:spin .8s linear infinite; }
-@keyframes spin { to { transform:rotate(360deg); } }
+body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:100vh}
+#loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh}
+.login-box{background:white;border-radius:24px;padding:2.5rem 2rem;box-shadow:0 12px 40px rgba(0,0,0,.12);width:360px;text-align:center}
+.login-logo{font-size:3.5rem;margin-bottom:.5rem}
+.top-nav{background:#1a4fa0;padding:.75rem 1.5rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.top-nav-brand{color:white;font-weight:700;font-size:1.1rem;margin-right:auto}
+.top-nav .btn{font-size:.85rem}
+.stat-card{background:white;border-radius:14px;padding:1.2rem 1rem;box-shadow:0 2px 10px rgba(0,0,0,.07);text-align:center}
+.stat-num{font-size:1.8rem;font-weight:700;color:#1a4fa0}
+.stat-lbl{font-size:.8rem;color:#6b7280;margin-top:.15rem}
+.tab-bar{display:flex;gap:.5rem;margin-bottom:1.25rem;flex-wrap:wrap}
+.tab-btn{padding:.45rem 1.1rem;border-radius:50px;border:2px solid #1a4fa0;color:#1a4fa0;background:white;font-size:.9rem;cursor:pointer;transition:.15s}
+.tab-btn.active{background:#1a4fa0;color:white}
+.tab-btn:hover:not(.active){background:#e8f0fb}
+.class-card{background:white;border-radius:16px;padding:1.25rem;box-shadow:0 3px 12px rgba(0,0,0,.07);height:100%}
+.winner-block{border-radius:12px;padding:1rem;margin-top:.75rem}
+.winner-top{background:#f0fdf4;border-left:5px solid #22c55e}
+.winner-imp{background:#fff7ed;border-left:5px solid #f97316}
+.winner-name{font-size:1.15rem;font-weight:700;margin:.2rem 0 .15rem}
+.winner-sub{font-size:.8rem;color:#6b7280}
+.gashapon-badge{display:inline-block;background:linear-gradient(135deg,#ff6b6b,#feca57);color:white;border-radius:50px;padding:3px 10px;font-size:.75rem;font-weight:700;margin-top:.4rem}
+.hard-badge{background:#dc2626;color:white;border-radius:4px;padding:1px 6px;font-size:.7rem;font-weight:700;margin-left:.4rem}
+.no-data{color:#9ca3af;font-size:.85rem;text-align:center;padding:.75rem 0}
+#scoresTable thead th{background:#1a4fa0;color:white;font-weight:500;font-size:.85rem;white-space:nowrap}
+#scoresTable tbody td{font-size:.85rem;vertical-align:middle}
+.hard-score{color:#dc2626;font-weight:700}
+.announce-box{background:white;border-radius:16px;padding:1.5rem;box-shadow:0 3px 12px rgba(0,0,0,.07)}
+.announce-preview{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;min-height:80px;padding:1rem;white-space:pre-wrap;color:#374151;font-size:.95rem}
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:1rem}
+.spinner{width:48px;height:48px;border:5px solid #e5e7eb;border-top-color:#1a4fa0;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
-
 <div id="loginScreen">
   <div class="login-box">
     <div class="login-logo">🏫</div>
     <h4 class="fw-bold" style="color:#1a4fa0">數學英雄傳</h4>
     <p class="text-muted mb-4" style="font-size:.9rem">校長後台管理系統</p>
-    <input type="password" id="pwInput" class="form-control form-control-lg mb-3 text-center"
-           placeholder="請輸入密碼" autocomplete="current-password">
+    <input type="password" id="pwInput" class="form-control form-control-lg mb-3 text-center" placeholder="請輸入密碼" autocomplete="current-password">
     <button class="btn btn-primary btn-lg w-100 rounded-pill" id="loginBtn" onclick="login()">🔐 登入</button>
     <div id="pwErr" class="text-danger mt-2 small" hidden>密碼錯誤，請再試一次</div>
     <div id="pwLoading" class="text-muted mt-2 small" hidden>驗證中…</div>
     <div class="mt-4 p-3 rounded-3" style="background:#f1f5f9;font-size:.75rem;color:#64748b;text-align:left">
-      ℹ️ 密碼由 GAS 後端驗證，不儲存在本頁面。<br>
-      如需修改密碼，請到 Apps Script 更改 <code>PRINCIPAL_PW</code>。
+      ℹ️ 密碼由 GAS 後端驗證，不儲存在本頁面。<br>如需修改密碼，請到 Apps Script 更改 <code>PRINCIPAL_PW</code>。
     </div>
   </div>
 </div>
@@ -65,7 +62,6 @@ body { background:#f0f4f8; font-family:"Microsoft JhengHei",sans-serif; min-heig
     <button class="btn btn-outline-light btn-sm" onclick="loadAll()">🔄 重新整理</button>
     <button class="btn btn-outline-light btn-sm" onclick="doLogout()">登出</button>
   </div>
-
   <div class="container-fluid py-3" style="max-width:1200px">
     <div class="row g-2 mb-3">
       <div class="col-6 col-sm-3"><div class="stat-card"><div class="stat-num" id="sTotal">-</div><div class="stat-lbl">📝 總作答次數</div></div></div>
@@ -73,13 +69,11 @@ body { background:#f0f4f8; font-family:"Microsoft JhengHei",sans-serif; min-heig
       <div class="col-6 col-sm-3"><div class="stat-card"><div class="stat-num" id="sAvg">-</div><div class="stat-lbl">🎯 平均分（原始）</div></div></div>
       <div class="col-6 col-sm-3"><div class="stat-card"><div class="stat-num" id="sWinners">-</div><div class="stat-lbl">🎰 扭蛋資格人數</div></div></div>
     </div>
-
     <div class="tab-bar">
-      <button class="tab-btn active" id="tbHonor"    onclick="switchTab('honor')">🏆 學期榮譽榜</button>
-      <button class="tab-btn"        id="tbScores"   onclick="switchTab('scores')">📊 全校成績</button>
-      <button class="tab-btn"        id="tbAnnounce" onclick="switchTab('announce')">📢 公告欄</button>
+      <button class="tab-btn active" id="tbHonor" onclick="switchTab('honor')">🏆 學期榮譽榜</button>
+      <button class="tab-btn" id="tbScores" onclick="switchTab('scores')">📊 全校成績</button>
+      <button class="tab-btn" id="tbAnnounce" onclick="switchTab('announce')">📢 公告欄</button>
     </div>
-
     <div id="tabHonor">
       <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
         <select id="semSel" class="form-select form-select-sm" style="width:auto" onchange="renderHonor()">
@@ -93,38 +87,35 @@ body { background:#f0f4f8; font-family:"Microsoft JhengHei",sans-serif; min-heig
       </div>
       <div id="honorBoard" class="row g-3"></div>
     </div>
-
     <div id="tabScores" hidden>
       <div class="d-flex flex-wrap gap-2 mb-3">
         <input type="text" id="fName" class="form-control form-control-sm" style="width:140px" placeholder="搜尋姓名">
         <select id="fClass" class="form-select form-select-sm" style="width:120px"><option value="">所有班級</option></select>
-        <select id="fSem"   class="form-select form-select-sm" style="width:150px"><option value="">所有學期</option></select>
+        <select id="fSem" class="form-select form-select-sm" style="width:150px"><option value="">所有學期</option></select>
         <button class="btn btn-outline-secondary btn-sm" onclick="exportCSV()">📥 匯出 CSV</button>
         <span id="rowCount" class="text-muted small align-self-center"></span>
       </div>
       <div class="table-responsive bg-white rounded-3 shadow-sm">
         <table class="table table-hover table-sm mb-0" id="scoresTable">
           <thead><tr>
-            <th onclick="sortBy('ts')"    style="cursor:pointer">時間 ⇅</th>
-            <th onclick="sortBy('name')"  style="cursor:pointer">姓名 ⇅</th>
-            <th onclick="sortBy('cls')"   style="cursor:pointer">班級 ⇅</th>
+            <th onclick="sortBy('ts')" style="cursor:pointer">時間 ⇅</th>
+            <th onclick="sortBy('name')" style="cursor:pointer">姓名 ⇅</th>
+            <th onclick="sortBy('cls')" style="cursor:pointer">班級 ⇅</th>
             <th>座號</th><th>單元</th>
             <th onclick="sortBy('score')" style="cursor:pointer">原始分 ⇅</th>
-            <th onclick="sortBy('wscore')"style="cursor:pointer">加權分 ⇅</th>
+            <th onclick="sortBy('wscore')" style="cursor:pointer">加權分 ⇅</th>
             <th>作答時間</th>
           </tr></thead>
           <tbody id="scoresBody"></tbody>
         </table>
       </div>
     </div>
-
     <div id="tabAnnounce" hidden>
       <div class="row g-3">
         <div class="col-12 col-md-6">
           <div class="announce-box">
             <h6 class="fw-bold mb-3">✏️ 編輯公告</h6>
-            <textarea id="annText" class="form-control mb-3" rows="8"
-              placeholder="輸入要公告的內容，例如：&#10;&#10;🎉 本學期榮譽券得主名單&#10;一甲 — 總分冠軍：王小明&#10;一甲 — 進步最多：李小花&#10;..."></textarea>
+            <textarea id="annText" class="form-control mb-3" rows="8" placeholder="輸入公告內容…"></textarea>
             <div class="d-flex gap-2">
               <button class="btn btn-primary rounded-pill px-4" onclick="saveAnnounce()">💾 儲存</button>
               <button class="btn btn-outline-secondary rounded-pill" onclick="fillAnnounceFromHonor()">📋 自動填入得獎名單</button>
@@ -149,276 +140,85 @@ body { background:#f0f4f8; font-family:"Microsoft JhengHei",sans-serif; min-heig
 </div>
 
 <script>
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbyc5V6jXcNlx1U8lFGwnUZMGXByITtUilTqPza45bAY8yw5Wnia8DXkWrZwxiXodrIC5A/exec';
-const HARD_GRADES = ['五', '六'];
-
-// Content-Type: text/plain 避免 CORS preflight
-function gasPost(body) {
-  return fetch(GAS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(body)
-  }).then(r => r.json());
+const GAS_URL='https://script.google.com/macros/s/AKfycbyc5V6jXcNlx1U8lFGwnUZMGXByITtUilTqPza45bAY8yw5Wnia8DXkWrZwxiXodrIC5A/exec';
+const HARD_GRADES=['五','六'];
+function gasPost(body){return fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(r=>r.json());}
+function getSemester(ts){if(!ts)return'';const d=new Date(ts);if(isNaN(d))return'';const m=d.getMonth()+1,y=d.getFullYear()-1911;return m>=8?`${y}學年上學期`:`${y-1}學年下學期`;}
+let allLogs=[],sortField='ts',sortAscState={},honorWinners={};
+document.getElementById('pwInput').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+async function login(){
+  const pw=document.getElementById('pwInput').value.trim();if(!pw)return;
+  document.getElementById('pwErr').hidden=true;document.getElementById('pwLoading').hidden=false;document.getElementById('loginBtn').disabled=true;
+  try{const res=await gasPost({action:'verifyPrincipal',pw});
+    if(res.ok){sessionStorage.setItem('principal_pw',pw);document.getElementById('loginScreen').hidden=true;document.getElementById('dashboard').hidden=false;loadAll();}
+    else{document.getElementById('pwErr').hidden=false;document.getElementById('pwInput').value='';document.getElementById('pwInput').focus();}
+  }catch(e){alert('⚠️ 無法連線 GAS，請確認部署狀態。\n'+e.message);}
+  document.getElementById('pwLoading').hidden=true;document.getElementById('loginBtn').disabled=false;
 }
-
-function getSemester(ts) {
-  if (!ts) return '';
-  const d = new Date(ts);
-  if (isNaN(d)) return '';
-  const m = d.getMonth() + 1, y = d.getFullYear() - 1911;
-  return m >= 8 ? `${y}學年上學期` : `${y - 1}學年下學期`;
+function doLogout(){sessionStorage.removeItem('principal_pw');document.getElementById('dashboard').hidden=true;document.getElementById('loginScreen').hidden=false;document.getElementById('pwInput').value='';}
+function getPw(){return sessionStorage.getItem('principal_pw')||'';}
+async function loadAll(){
+  document.getElementById('loadingOverlay').hidden=false;
+  try{
+    const[logRes,annRes]=await Promise.all([gasPost({action:'getAllLogs',pw:getPw()}),fetch(GAS_URL+'?action=getAnnouncement').then(r=>r.json())]);
+    if(logRes.error==='unauthorized'){doLogout();alert('登入已失效，請重新登入。');return;}
+    allLogs=Array.isArray(logRes)?logRes:(logRes.logs||[]);
+    allLogs.forEach(r=>{r._ts=r.timestamp||r['登入時間']||'';r._name=r.name||r['學生姓名']||'';r._cls=r.gradeClass||r['班級']||'';r._seat=r.seatNum||r['座號']||'';r._unit=r.unit||r['測驗單元']||'';r._score=parseFloat(r.score||r['分數']||0);r._dur=r.duration||r['考試時間']||'';r._sem=getSemester(r._ts);r._hard=HARD_GRADES.some(g=>r._cls.startsWith(g));r._ws=r._hard?r._score*2:r._score;});
+    const sems=[...new Set(allLogs.map(r=>r._sem).filter(Boolean))].sort().reverse();
+    const setOpts=(id,vals,cur)=>{const el=document.getElementById(id),prev=el.value;el.innerHTML=cur+vals.map(v=>`<option>${v}</option>`).join('');if(vals.includes(prev))el.value=prev;};
+    setOpts('semSel',sems,'<option value="all">全部學期</option>');setOpts('fSem',sems,'<option value="">所有學期</option>');
+    const classes=[...new Set(allLogs.map(r=>r._cls).filter(Boolean))].sort();setOpts('fClass',classes,'<option value="">所有班級</option>');
+    updateStats();renderHonor();renderScores();
+    document.getElementById('annText').value=annRes.announcement||'';updatePreview();
+    document.getElementById('lastSync').textContent='更新：'+new Date().toLocaleTimeString('zh-TW');
+  }catch(e){alert('⚠️ 無法連線後台：'+e.message);}
+  document.getElementById('loadingOverlay').hidden=true;
 }
-
-let allLogs = [], sortField = 'ts', sortAscState = {}, honorWinners = {};
-
-// ── 登入 / 登出 ──
-document.getElementById('pwInput').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
-
-async function login() {
-  const pw = document.getElementById('pwInput').value.trim();
-  if (!pw) return;
-  document.getElementById('pwErr').hidden = true;
-  document.getElementById('pwLoading').hidden = false;
-  document.getElementById('loginBtn').disabled = true;
-  try {
-    const res = await gasPost({ action: 'verifyPrincipal', pw });
-    if (res.ok) {
-      sessionStorage.setItem('principal_pw', pw);
-      document.getElementById('loginScreen').hidden = true;
-      document.getElementById('dashboard').hidden = false;
-      loadAll();
-    } else {
-      document.getElementById('pwErr').hidden = false;
-      document.getElementById('pwInput').value = '';
-      document.getElementById('pwInput').focus();
-    }
-  } catch (e) {
-    alert('⚠️ 無法連線 GAS，請確認部署狀態。\n' + e.message);
-  }
-  document.getElementById('pwLoading').hidden = true;
-  document.getElementById('loginBtn').disabled = false;
+function updateStats(){
+  document.getElementById('sTotal').textContent=allLogs.length;
+  const uniq=new Set(allLogs.map(r=>r._cls+'__'+r._name));document.getElementById('sStudents').textContent=uniq.size;
+  const avg=allLogs.length?(allLogs.reduce((s,r)=>s+r._score,0)/allLogs.length).toFixed(1):'-';document.getElementById('sAvg').textContent=avg;
 }
-
-function doLogout() {
-  sessionStorage.removeItem('principal_pw');
-  document.getElementById('dashboard').hidden = true;
-  document.getElementById('loginScreen').hidden = false;
-  document.getElementById('pwInput').value = '';
-}
-
-function getPw() { return sessionStorage.getItem('principal_pw') || ''; }
-
-// ── 載入資料 ──
-async function loadAll() {
-  document.getElementById('loadingOverlay').hidden = false;
-  try {
-    const [logRes, annRes] = await Promise.all([
-      gasPost({ action: 'getAllLogs', pw: getPw() }),
-      fetch(GAS_URL + '?action=getAnnouncement').then(r => r.json())
-    ]);
-
-    if (logRes.error === 'unauthorized') { doLogout(); alert('登入已失效，請重新登入。'); return; }
-
-    allLogs = Array.isArray(logRes) ? logRes : (logRes.logs || []);
-    allLogs.forEach(r => {
-      r._ts    = r.timestamp || r['登入時間'] || '';
-      r._name  = r.name || r['學生姓名'] || '';
-      r._cls   = r.gradeClass || r['班級'] || '';
-      r._seat  = r.seatNum || r['座號'] || '';
-      r._unit  = r.unit || r['測驗單元'] || '';
-      r._score = parseFloat(r.score || r['分數'] || 0);
-      r._dur   = r.duration || r['考試時間'] || '';
-      r._sem   = getSemester(r._ts);
-      r._hard  = HARD_GRADES.some(g => r._cls.startsWith(g));
-      r._ws    = r._hard ? r._score * 2 : r._score;
-    });
-
-    const sems = [...new Set(allLogs.map(r => r._sem).filter(Boolean))].sort().reverse();
-    const setOpts = (id, vals, cur) => {
-      const el = document.getElementById(id), prev = el.value;
-      el.innerHTML = cur + vals.map(v => `<option>${v}</option>`).join('');
-      if (vals.includes(prev)) el.value = prev;
-    };
-    setOpts('semSel',  sems, '<option value="all">全部學期</option>');
-    setOpts('fSem',    sems, '<option value="">所有學期</option>');
-    const classes = [...new Set(allLogs.map(r => r._cls).filter(Boolean))].sort();
-    setOpts('fClass', classes, '<option value="">所有班級</option>');
-
-    updateStats(); renderHonor(); renderScores();
-    document.getElementById('annText').value = annRes.announcement || '';
-    updatePreview();
-    document.getElementById('lastSync').textContent = '更新：' + new Date().toLocaleTimeString('zh-TW');
-  } catch (e) {
-    alert('⚠️ 無法連線後台：' + e.message);
-  }
-  document.getElementById('loadingOverlay').hidden = true;
-}
-
-// ── 統計 ──
-function updateStats() {
-  document.getElementById('sTotal').textContent = allLogs.length;
-  const uniq = new Set(allLogs.map(r => r._cls + '__' + r._name));
-  document.getElementById('sStudents').textContent = uniq.size;
-  const avg = allLogs.length ? (allLogs.reduce((s, r) => s + r._score, 0) / allLogs.length).toFixed(1) : '-';
-  document.getElementById('sAvg').textContent = avg;
-}
-
-// ── 榮譽榜 ──
-function renderHonor() {
-  const semFilter = document.getElementById('semSel').value;
-  const useWeight = document.getElementById('chkWeight').checked;
-  const logs = allLogs.filter(r => semFilter === 'all' || r._sem === semFilter);
-  const byClass = {};
-  logs.forEach(r => { if (!byClass[r._cls]) byClass[r._cls] = []; byClass[r._cls].push(r); });
-  const classOrder = ['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];
-  const sortedCls = Object.keys(byClass).sort((a, b) => {
-    const ia = classOrder.indexOf(a), ib = classOrder.indexOf(b);
-    return (ia >= 0 && ib >= 0) ? ia - ib : a.localeCompare(b, 'zh-TW');
+function renderHonor(){
+  const semFilter=document.getElementById('semSel').value,useWeight=document.getElementById('chkWeight').checked;
+  const logs=allLogs.filter(r=>semFilter==='all'||r._sem===semFilter);
+  const byClass={};logs.forEach(r=>{if(!byClass[r._cls])byClass[r._cls]=[];byClass[r._cls].push(r);});
+  const classOrder=['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];
+  const sortedCls=Object.keys(byClass).sort((a,b)=>{const ia=classOrder.indexOf(a),ib=classOrder.indexOf(b);return(ia>=0&&ib>=0)?ia-ib:a.localeCompare(b,'zh-TW');});
+  honorWinners={};let winnerCount=0,html='';
+  sortedCls.forEach(cls=>{
+    const recs=byClass[cls],isHard=HARD_GRADES.some(g=>cls.startsWith(g));
+    const totals={},timeline={};
+    recs.forEach(r=>{const n=r._name||'?',ws=useWeight?r._ws:r._score,ts=r._ts?new Date(r._ts).getTime():0;if(!totals[n]){totals[n]=0;timeline[n]=[];}totals[n]+=ws;timeline[n].push({ts,raw:r._score,ws});});
+    const topEntry=Object.entries(totals).sort((a,b)=>b[1]-a[1])[0];
+    let best=null,bestGain=-Infinity;
+    Object.entries(timeline).forEach(([name,arr])=>{if(arr.length<2)return;arr.sort((a,b)=>a.ts-b.ts);const half=Math.ceil(arr.length/2);const ea=arr.slice(0,half).reduce((s,e)=>s+(useWeight?e.ws:e.raw),0)/half;const la=arr.slice(-half).reduce((s,e)=>s+(useWeight?e.ws:e.raw),0)/half;const g=la-ea;if(g>bestGain){bestGain=g;best={name,earlyAvg:ea.toFixed(1),lateAvg:la.toFixed(1),gain:g.toFixed(1)};}});
+    if(best&&topEntry&&best.name===topEntry[0]){let b2=null,g2=-Infinity;Object.entries(timeline).filter(([n])=>n!==topEntry[0]).forEach(([name,arr])=>{if(arr.length<2)return;arr.sort((a,b)=>a.ts-b.ts);const half=Math.ceil(arr.length/2);const e=arr.slice(0,half).reduce((s,e)=>s+(useWeight?e.ws:e.raw),0)/half;const l=arr.slice(-half).reduce((s,e)=>s+(useWeight?e.ws:e.raw),0)/half;const g=l-e;if(g>g2){g2=g;b2={name,earlyAvg:e.toFixed(1),lateAvg:l.toFixed(1),gain:g.toFixed(1)};}});if(b2)best=b2;}
+    honorWinners[cls]={top:topEntry,improved:best};
+    if(topEntry)winnerCount++;if(best&&best.gain>0)winnerCount++;
+    html+=`<div class="col-12 col-sm-6 col-xl-4"><div class="class-card"><div class="d-flex align-items-center"><span class="fw-bold fs-5">${cls}</span>${isHard?'<span class="hard-badge ms-2">挑戰題 ×2</span>':''}<span class="text-muted small ms-auto">${recs.length} 筆</span></div>${topEntry?`<div class="winner-block winner-top"><div class="d-flex justify-content-between align-items-start"><div><span class="badge bg-success">🏆 總分冠軍</span><div class="winner-name">${topEntry[0]}</div><div class="winner-sub">累積${useWeight?'加權':''}分 <strong>${topEntry[1].toFixed(0)}</strong></div></div><div class="text-center ms-2"><div style="font-size:1.8rem">🎰</div><div class="gashapon-badge">×1 次扭蛋</div></div></div></div>`:'<p class="no-data mt-2">尚無資料</p>'}${best&&best.gain>0?`<div class="winner-block winner-imp"><div class="d-flex justify-content-between align-items-start"><div><span class="badge bg-warning text-dark">📈 進步最多</span><div class="winner-name">${best.name}</div><div class="winner-sub">前期 ${best.earlyAvg} → 後期 ${best.lateAvg}（+${best.gain}）</div></div><div class="text-center ms-2"><div style="font-size:1.8rem">🎰</div><div class="gashapon-badge">×1 次扭蛋</div></div></div></div>`:(best?`<div class="no-data">進步幅度：${best.gain}（尚無正成長）</div>`:'')}</div></div>`;
   });
-  honorWinners = {}; let winnerCount = 0, html = '';
-  sortedCls.forEach(cls => {
-    const recs = byClass[cls];
-    const isHard = HARD_GRADES.some(g => cls.startsWith(g));
-    const totals = {}, timeline = {};
-    recs.forEach(r => {
-      const n = r._name || '?', ws = useWeight ? r._ws : r._score, ts = r._ts ? new Date(r._ts).getTime() : 0;
-      if (!totals[n]) { totals[n] = 0; timeline[n] = []; }
-      totals[n] += ws; timeline[n].push({ ts, raw: r._score, ws });
-    });
-    const topEntry = Object.entries(totals).sort((a, b) => b[1] - a[1])[0];
-    let best = null, bestGain = -Infinity;
-    Object.entries(timeline).forEach(([name, arr]) => {
-      if (arr.length < 2) return;
-      arr.sort((a, b) => a.ts - b.ts);
-      const half = Math.ceil(arr.length / 2);
-      const ea = arr.slice(0, half).reduce((s, e) => s + (useWeight ? e.ws : e.raw), 0) / half;
-      const la = arr.slice(-half).reduce((s, e) => s + (useWeight ? e.ws : e.raw), 0) / half;
-      const g = la - ea;
-      if (g > bestGain) { bestGain = g; best = { name, earlyAvg: ea.toFixed(1), lateAvg: la.toFixed(1), gain: g.toFixed(1) }; }
-    });
-    if (best && topEntry && best.name === topEntry[0]) {
-      let b2 = null, g2 = -Infinity;
-      Object.entries(timeline).filter(([n]) => n !== topEntry[0]).forEach(([name, arr]) => {
-        if (arr.length < 2) return;
-        arr.sort((a, b) => a.ts - b.ts);
-        const half = Math.ceil(arr.length / 2);
-        const e = arr.slice(0, half).reduce((s, e) => s + (useWeight ? e.ws : e.raw), 0) / half;
-        const l = arr.slice(-half).reduce((s, e) => s + (useWeight ? e.ws : e.raw), 0) / half;
-        const g = l - e;
-        if (g > g2) { g2 = g; b2 = { name, earlyAvg: e.toFixed(1), lateAvg: l.toFixed(1), gain: g.toFixed(1) }; }
-      });
-      if (b2) best = b2;
-    }
-    honorWinners[cls] = { top: topEntry, improved: best };
-    if (topEntry) winnerCount++;
-    if (best && best.gain > 0) winnerCount++;
-    html += `<div class="col-12 col-sm-6 col-xl-4"><div class="class-card">
-      <div class="d-flex align-items-center">
-        <span class="fw-bold fs-5">${cls}</span>
-        ${isHard ? '<span class="hard-badge ms-2">挑戰題 ×2</span>' : ''}
-        <span class="text-muted small ms-auto">${recs.length} 筆</span>
-      </div>
-      ${topEntry ? `<div class="winner-block winner-top">
-        <div class="d-flex justify-content-between align-items-start">
-          <div><span class="badge bg-success">🏆 總分冠軍</span>
-            <div class="winner-name">${topEntry[0]}</div>
-            <div class="winner-sub">累積${useWeight?'加權':''}分 <strong>${topEntry[1].toFixed(0)}</strong></div>
-          </div>
-          <div class="text-center ms-2"><div style="font-size:1.8rem">🎰</div><div class="gashapon-badge">×1 次扭蛋</div></div>
-        </div></div>` : '<p class="no-data mt-2">尚無資料</p>'}
-      ${best && best.gain > 0 ? `<div class="winner-block winner-imp">
-        <div class="d-flex justify-content-between align-items-start">
-          <div><span class="badge bg-warning text-dark">📈 進步最多</span>
-            <div class="winner-name">${best.name}</div>
-            <div class="winner-sub">前期 ${best.earlyAvg} → 後期 ${best.lateAvg}（+${best.gain}）</div>
-          </div>
-          <div class="text-center ms-2"><div style="font-size:1.8rem">🎰</div><div class="gashapon-badge">×1 次扭蛋</div></div>
-        </div></div>` : (best ? `<div class="no-data">進步幅度：${best.gain}（尚無正成長）</div>` : '')}
-    </div></div>`;
-  });
-  document.getElementById('honorBoard').innerHTML = html || '<p class="text-muted text-center py-4">尚無成績資料</p>';
-  document.getElementById('sWinners').textContent = winnerCount;
+  document.getElementById('honorBoard').innerHTML=html||'<p class="text-muted text-center py-4">尚無成績資料</p>';
+  document.getElementById('sWinners').textContent=winnerCount;
 }
-
-// ── 成績表 ──
-function sortBy(field) {
-  if (sortField === field) sortAscState[field] = !sortAscState[field];
-  else { sortField = field; sortAscState[field] = false; }
-  renderScores();
+function sortBy(field){if(sortField===field)sortAscState[field]=!sortAscState[field];else{sortField=field;sortAscState[field]=false;}renderScores();}
+function renderScores(){
+  const name=document.getElementById('fName').value.toLowerCase(),cls=document.getElementById('fClass').value,sem=document.getElementById('fSem').value;
+  let rows=allLogs.filter(r=>(!name||r._name.toLowerCase().includes(name))&&(!cls||r._cls===cls)&&(!sem||r._sem===sem));
+  const asc=sortAscState[sortField]?1:-1;
+  rows.sort((a,b)=>{if(sortField==='ts')return asc*(new Date(a._ts)-new Date(b._ts));if(sortField==='score')return asc*(a._score-b._score);if(sortField==='wscore')return asc*(a._ws-b._ws);if(sortField==='name')return asc*a._name.localeCompare(b._name,'zh-TW');if(sortField==='cls')return asc*a._cls.localeCompare(b._cls,'zh-TW');return 0;});
+  document.getElementById('rowCount').textContent=`共 ${rows.length} 筆`;
+  document.getElementById('scoresBody').innerHTML=rows.map(r=>{const d=r._ts?new Date(r._ts).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'-';return`<tr><td class="text-nowrap" style="font-size:.8rem">${d}</td><td>${r._name||'-'}</td><td>${r._cls||'-'} ${r._hard?'<span class="hard-badge">挑戰</span>':''}</td><td>${r._seat||'-'}</td><td>${r._unit||'-'}</td><td>${r._score}</td><td class="${r._hard?'hard-score':''}">${r._hard?r._ws+'（×2）':r._score}</td><td>${r._dur||'-'}</td></tr>`;}).join('');
 }
-function renderScores() {
-  const name = document.getElementById('fName').value.toLowerCase();
-  const cls  = document.getElementById('fClass').value;
-  const sem  = document.getElementById('fSem').value;
-  let rows = allLogs.filter(r => (!name || r._name.toLowerCase().includes(name)) && (!cls || r._cls === cls) && (!sem || r._sem === sem));
-  const asc = sortAscState[sortField] ? 1 : -1;
-  rows.sort((a, b) => {
-    if (sortField==='ts')     return asc*(new Date(a._ts)-new Date(b._ts));
-    if (sortField==='score')  return asc*(a._score-b._score);
-    if (sortField==='wscore') return asc*(a._ws-b._ws);
-    if (sortField==='name')   return asc*a._name.localeCompare(b._name,'zh-TW');
-    if (sortField==='cls')    return asc*a._cls.localeCompare(b._cls,'zh-TW');
-    return 0;
-  });
-  document.getElementById('rowCount').textContent = `共 ${rows.length} 筆`;
-  document.getElementById('scoresBody').innerHTML = rows.map(r => {
-    const d = r._ts ? new Date(r._ts).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '-';
-    return `<tr><td class="text-nowrap" style="font-size:.8rem">${d}</td><td>${r._name||'-'}</td>
-      <td>${r._cls||'-'} ${r._hard?'<span class="hard-badge">挑戰</span>':''}</td>
-      <td>${r._seat||'-'}</td><td>${r._unit||'-'}</td><td>${r._score}</td>
-      <td class="${r._hard?'hard-score':''}">${r._hard?r._ws+'（×2）':r._score}</td><td>${r._dur||'-'}</td></tr>`;
-  }).join('');
-}
-document.getElementById('fName').addEventListener('input', renderScores);
-document.getElementById('fClass').addEventListener('change', renderScores);
-document.getElementById('fSem').addEventListener('change', renderScores);
-
-// ── CSV ──
-function exportCSV() {
-  const cols = ['時間','姓名','班級','座號','單元','原始分','加權分','是否挑戰題','作答時間'];
-  const rows = allLogs.map(r => {
-    const d = r._ts ? new Date(r._ts).toLocaleString('zh-TW') : '';
-    return [d,r._name,r._cls,r._seat,r._unit,r._score,r._ws,r._hard?'是':'否',r._dur].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',');
-  });
-  const csv = '﻿' + cols.map(c=>`"${c}"`).join(',') + '\n' + rows.join('\n');
-  Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),download:`數學英雄成績_${new Date().toLocaleDateString('zh-TW').replace(/\//g,'-')}.csv`}).click();
-}
-
-// ── 公告 ──
-function updatePreview() { document.getElementById('annPreview').textContent = document.getElementById('annText').value; }
-document.getElementById('annText').addEventListener('input', updatePreview);
-
-async function saveAnnounce() {
-  try {
-    const res = await gasPost({ action: 'saveAnnouncement', text: document.getElementById('annText').value, pw: getPw() });
-    if (res.error === 'unauthorized') { doLogout(); alert('登入已失效，請重新登入。'); return; }
-    const el = document.getElementById('annSaved'); el.hidden = false; setTimeout(() => el.hidden = true, 3000);
-  } catch (e) { alert('儲存失敗：' + e.message); }
-}
-
-function fillAnnounceFromHonor() {
-  const sem = document.getElementById('semSel').value;
-  const semLabel = sem === 'all' ? '本學期' : sem;
-  let lines = [`🎉 ${semLabel} — 數學英雄榮譽券得主名單\n`, '以下同學各獲得 10 張榮譽券（可換 1 次扭蛋）：\n'];
-  const classOrder = ['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];
-  Object.keys(honorWinners).sort((a,b)=>{const ia=classOrder.indexOf(a),ib=classOrder.indexOf(b);return(ia>=0&&ib>=0)?ia-ib:a.localeCompare(b,'zh-TW');}).forEach(c => {
-    const w = honorWinners[c];
-    lines.push(`【${c}】`);
-    if (w.top) lines.push(`  🏆 總分冠軍：${w.top[0]}`);
-    if (w.improved && w.improved.gain > 0) lines.push(`  📈 進步最多：${w.improved.name}`);
-    lines.push('');
-  });
-  lines.push('恭喜以上同學！歡迎到校長室換取扭蛋。');
-  document.getElementById('annText').value = lines.join('\n'); updatePreview();
-}
-
-// ── 分頁 ──
-function switchTab(tab) {
-  ['honor','scores','announce'].forEach(t => {
-    document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).hidden = (t!==tab);
-    document.getElementById('tb' +t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active', t===tab);
-  });
-}
+document.getElementById('fName').addEventListener('input',renderScores);
+document.getElementById('fClass').addEventListener('change',renderScores);
+document.getElementById('fSem').addEventListener('change',renderScores);
+function exportCSV(){const cols=['時間','姓名','班級','座號','單元','原始分','加權分','是否挑戰題','作答時間'];const rows=allLogs.map(r=>{const d=r._ts?new Date(r._ts).toLocaleString('zh-TW'):'';return[d,r._name,r._cls,r._seat,r._unit,r._score,r._ws,r._hard?'是':'否',r._dur].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',');});const csv='﻿'+cols.map(c=>`"${c}"`).join(',')+'\n'+rows.join('\n');Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),download:`數學英雄成績_${new Date().toLocaleDateString('zh-TW').replace(/\//g,'-')}.csv`}).click();}
+function updatePreview(){document.getElementById('annPreview').textContent=document.getElementById('annText').value;}
+document.getElementById('annText').addEventListener('input',updatePreview);
+async function saveAnnounce(){try{const res=await gasPost({action:'saveAnnouncement',text:document.getElementById('annText').value,pw:getPw()});if(res.error==='unauthorized'){doLogout();alert('登入已失效，請重新登入。');return;}const el=document.getElementById('annSaved');el.hidden=false;setTimeout(()=>el.hidden=true,3000);}catch(e){alert('儲存失敗：'+e.message);}}
+function fillAnnounceFromHonor(){const sem=document.getElementById('semSel').value,semLabel=sem==='all'?'本學期':sem;let lines=[`🎉 ${semLabel} — 數學英雄榮譽券得主名單\n`,'以下同學各獲得 10 張榮譽券（可換 1 次扭蛋）：\n'];const classOrder=['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];Object.keys(honorWinners).sort((a,b)=>{const ia=classOrder.indexOf(a),ib=classOrder.indexOf(b);return(ia>=0&&ib>=0)?ia-ib:a.localeCompare(b,'zh-TW');}).forEach(c=>{const w=honorWinners[c];lines.push(`【${c}】`);if(w.top)lines.push(`  🏆 總分冠軍：${w.top[0]}`);if(w.improved&&w.improved.gain>0)lines.push(`  📈 進步最多：${w.improved.name}`);lines.push('');});lines.push('恭喜以上同學！歡迎到校長室換取扭蛋。');document.getElementById('annText').value=lines.join('\n');updatePreview();}
+function switchTab(tab){['honor','scores','announce'].forEach(t=>{document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).hidden=(t!==tab);document.getElementById('tb'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab);});}
 </script>
 </body>
 </html>
