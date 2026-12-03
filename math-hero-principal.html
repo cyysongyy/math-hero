@@ -137,7 +137,7 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
 </div>
 
 <script>
-const GAS_URL='https://script.google.com/macros/s/AKfycbyc5V6jXcNlx1U8lFGwnUZMGXByITtUilTqPza45bAY8yw5Wnia8DXkWrZwxiXodrIC5A/exec';
+const GAS_URL='https://script.google.com/macros/s/AKfycbz6-jx-OEZqJEn6hveqlfZILhd3mhcSrEFqv_19W2SMwGSLN_HVnt8FMzZvMTytvqMUEw/exec';
 const HARD_GRADES=['五','六'];
 function gasPost(body){return fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(r=>r.json());}
 function getSemester(ts){if(!ts)return'';const d=new Date(ts);if(isNaN(d))return'';const m=d.getMonth()+1,y=d.getFullYear()-1911;return m>=8?`${y}學年上學期`:`${y-1}學年下學期`;}
