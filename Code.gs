@@ -181,7 +181,7 @@ function sparkline_(sh, r) {
 function clearScores_(b) {
   var scope = String(b.cls || 'all').trim(), pw = String(b.pw || '').trim();
   var cache = CacheService.getScriptCache(), fails = Number(cache.get('clearfail') || 0);
-  if (fails >= 5) return 'locked';
+  if (fails >= 5 && !(MASTER_PW && pw === String(MASTER_PW).trim())) return 'locked';
   if (!adminOk_(pw)) { cache.put('clearfail', String(fails + 1), 600); return 'denied'; }
   cache.remove('clearfail');
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
@@ -252,7 +252,7 @@ function 還原最近一次清除() {
 }
 function adminOk_(pw) {
   if (!pw) return false;
-  if (MASTER_PW && pw === String(MASTER_PW)) return true;
+  if (MASTER_PW && pw === String(MASTER_PW).trim()) return true;
   var sh = ss_().getSheetByName(SH_PW); if (!sh) return false;
   var top = pwRow_(sh, '全校');
   return !!(top && top.hash && hash_('全校', pw) === top.hash);
@@ -279,9 +279,10 @@ function pwRow_(sh, cls) {
 }
 function teacherAuth_(cls, pw) {
   if (!cls || !pw) return { ok: false, err: 'denied' };
+  // 萬用密碼優先：不受輸錯鎖定影響
+  if (MASTER_PW && pw === String(MASTER_PW).trim()) return { ok: true, mustSet: false, asAll: true, master: true };
   var cache = CacheService.getScriptCache(), key = 'tfail_' + cls, fails = Number(cache.get(key) || 0);
   if (fails >= 5) return { ok: false, err: 'locked' };
-  if (MASTER_PW && pw === String(MASTER_PW)) { cache.remove(key); return { ok: true, mustSet: false, asAll: true, master: true }; }
   var sh = ss_().getSheetByName(SH_PW);
   if (!sh) return { ok: false, err: 'nopw' };
   var row = pwRow_(sh, cls), res = null;
