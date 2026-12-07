@@ -70,6 +70,7 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
       <button class="tab-btn active" id="tbHonor" onclick="switchTab('honor')">🏆 學期榮譽榜</button>
       <button class="tab-btn" id="tbScores" onclick="switchTab('scores')">📊 全校成績</button>
       <button class="tab-btn" id="tbAnnounce" onclick="switchTab('announce')">📢 公告欄</button>
+      <button class="tab-btn" id="tbPwmgr" onclick="switchTab('pwmgr')">🔑 老師密碼</button>
     </div>
     <div id="tabHonor">
       <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
@@ -105,6 +106,15 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
           </tr></thead>
           <tbody id="scoresBody"></tbody>
         </table>
+      </div>
+    </div>
+    <div id="tabPwmgr" hidden>
+      <div class="announce-box" style="max-width:520px">
+        <h6 class="fw-bold mb-1">🔑 重設老師班級密碼</h6>
+        <p class="text-muted small mb-3">重設後該班密碼恢復預設 <code>001</code>，老師下次登入再自行更改。</p>
+        <div id="clsList" class="mb-3"></div>
+        <button class="btn btn-outline-primary btn-sm" onclick="loadClasses()">🔄 重新載入班級列表</button>
+        <div id="pwmgrMsg" class="mt-2 small"></div>
       </div>
     </div>
     <div id="tabAnnounce" hidden>
@@ -215,7 +225,41 @@ function updatePreview(){document.getElementById('annPreview').textContent=docum
 document.getElementById('annText').addEventListener('input',updatePreview);
 async function saveAnnounce(){try{const res=await gasPost({action:'saveAnnouncement',text:document.getElementById('annText').value,pw:getPw()});if(res.error==='unauthorized'){doLogout();alert('登入已失效，請重新登入。');return;}const el=document.getElementById('annSaved');el.hidden=false;setTimeout(()=>el.hidden=true,3000);}catch(e){alert('儲存失敗：'+e.message);}}
 function fillAnnounceFromHonor(){const sem=document.getElementById('semSel').value,semLabel=sem==='all'?'本學期':sem;let lines=[`🎉 ${semLabel} — 數學英雄榮譽券得主名單\n`,'以下同學各獲得 10 張榮譽券（可換 1 次扭蛋）：\n'];const classOrder=['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];Object.keys(honorWinners).sort((a,b)=>{const ia=classOrder.indexOf(a),ib=classOrder.indexOf(b);return(ia>=0&&ib>=0)?ia-ib:a.localeCompare(b,'zh-TW');}).forEach(c=>{const w=honorWinners[c];lines.push(`【${c}】`);if(w.top)lines.push(`  🏆 總分冠軍：${w.top[0]}`);if(w.improved&&w.improved.gain>0)lines.push(`  📈 進步最多：${w.improved.name}`);lines.push('');});lines.push('恭喜以上同學！歡迎到校長室換取扭蛋。');document.getElementById('annText').value=lines.join('\n');updatePreview();}
-function switchTab(tab){['honor','scores','announce'].forEach(t=>{document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).hidden=(t!==tab);document.getElementById('tb'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab);});}
+function switchTab(tab){
+  ['honor','scores','announce','pwmgr'].forEach(t=>{
+    document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).hidden=(t!==tab);
+    document.getElementById('tb'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab);
+  });
+  if(tab==='pwmgr'&&!document.getElementById('clsList').hasChildNodes())loadClasses();
+}
+async function loadClasses(){
+  const box=document.getElementById('clsList');box.innerHTML='<span class="text-muted small">載入中…</span>';
+  try{
+    const res=await gasPost({action:'listClasses',pw:getPw()});
+    if(!Array.isArray(res)||res.error){box.innerHTML='<span class="text-danger small">載入失敗</span>';return;}
+    if(!res.length){box.innerHTML='<span class="text-muted small">找不到班級資料（請先執行「建立班級密碼」）</span>';return;}
+    box.innerHTML='';
+    res.forEach(r=>{
+      const row=document.createElement('div');row.className='d-flex align-items-center gap-2 mb-2';
+      const badge=r.hasCustomPw
+        ?'<span class="badge bg-warning text-dark">已設自訂密碼</span>'
+        :'<span class="badge bg-secondary">預設 001</span>';
+      row.innerHTML=`<span style="width:60px;font-weight:600">${r.cls}</span>${badge}`;
+      if(r.hasCustomPw){
+        const btn=document.createElement('button');btn.className='btn btn-sm btn-outline-danger ms-auto';btn.textContent='重設為 001';
+        btn.onclick=async()=>{
+          if(!confirm(`確定要重設「${r.cls}」的老師密碼為 001 嗎？`))return;
+          btn.disabled=true;btn.textContent='重設中…';
+          const res2=await gasPost({action:'resetClassPw',pw:getPw(),cls:r.cls});
+          if(res2.ok){document.getElementById('pwmgrMsg').innerHTML=`<span class="text-success">✅ ${r.cls} 密碼已重設為 001</span>`;loadClasses();}
+          else{btn.disabled=false;btn.textContent='重設為 001';document.getElementById('pwmgrMsg').innerHTML=`<span class="text-danger">❌ 失敗：${res2.err||'unknown'}</span>`;}
+        };
+        row.appendChild(btn);
+      }
+      box.appendChild(row);
+    });
+  }catch(e){box.innerHTML=`<span class="text-danger small">錯誤：${e.message}</span>`;}
+}
 </script>
 </body>
 </html>
