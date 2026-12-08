@@ -280,7 +280,7 @@ async function loadClasses(){
       const row=document.createElement('div');row.className='d-flex align-items-center gap-2 mb-2';
       const badge=r.hasCustomPw
         ?'<span class="badge bg-warning text-dark">已設自訂密碼</span>'
-        :'<span class="badge bg-secondary">預設 001</span>';
+        :(r.cls==='全校'?'':'<span class="badge bg-secondary">預設 001</span>');   // 全校不顯示預設密碼
       row.innerHTML=`<span style="width:60px;font-weight:600">${r.cls}</span>${badge}`;
       if(r.hasCustomPw){
         const btn=document.createElement('button');btn.className='btn btn-sm btn-outline-danger ms-auto';btn.textContent='重設為 001';
