@@ -221,6 +221,8 @@
       return;
     }
     cred = { cls: res.cls || cls, pw }; data = res;
+    // 記一次老師登入次數（只在輸入密碼登入成功時記，重新整理不算）
+    fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'teacherVisit', cls, pw }) }).catch(() => {});
     try { localStorage.setItem('mh_t_cls', cls); } catch (e) { /* 忽略 */ }
     setupFilters(); render();
     $('v-login').classList.add('hidden'); $('v-dash').classList.remove('hidden');

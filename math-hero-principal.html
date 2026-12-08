@@ -109,12 +109,26 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
       </div>
     </div>
     <div id="tabPwmgr" hidden>
-      <div class="announce-box" style="max-width:520px">
+      <div class="row g-3 align-items-start">
+      <div class="col-12 col-lg-5">
+      <div class="announce-box">
         <h6 class="fw-bold mb-1">🔑 重設老師班級密碼</h6>
         <p class="text-muted small mb-3">重設後該班密碼恢復預設 <code>001</code>，老師下次登入再自行更改。</p>
         <div id="clsList" class="mb-3"></div>
         <button class="btn btn-outline-primary btn-sm" onclick="loadClasses()">🔄 重新載入班級列表</button>
         <div id="pwmgrMsg" class="mt-2 small"></div>
+      </div>
+      </div>
+      <div class="col-12 col-lg-7">
+        <div class="announce-box">
+          <div class="d-flex align-items-center mb-1">
+            <h6 class="fw-bold mb-0">📋 登入次數紀錄</h6>
+            <button class="btn btn-outline-primary btn-sm ms-auto" onclick="loadVisits()">🔄 重新整理</button>
+          </div>
+          <p class="text-muted small mb-2" id="visitSince">各班老師與學生的登入次數。點班級那一列可展開每位學生。</p>
+          <div id="visitBox"></div>
+        </div>
+      </div>
       </div>
     </div>
     <div id="tabAnnounce" hidden>
@@ -230,13 +244,36 @@ function switchTab(tab){
     document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).hidden=(t!==tab);
     document.getElementById('tb'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab);
   });
-  if(tab==='pwmgr'&&!document.getElementById('clsList').hasChildNodes())loadClasses();
+  if(tab==='pwmgr'){if(!document.getElementById('clsList').hasChildNodes())loadClasses();loadVisits();}
+}
+const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT=t=>t?new Date(t).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+async function loadVisits(){
+  const box=document.getElementById('visitBox');box.innerHTML='<span class="text-muted small">載入中…</span>';
+  let res;
+  try{res=await gasPost({action:'loginStats',pw:getPw()});}
+  catch(e){box.innerHTML='<span class="text-danger small">還讀不到登入紀錄：請確認 Apps Script 已加入 visits.gs 並部署新版本。</span>';return;}
+  if(!res||!res.ok){box.innerHTML='<span class="text-danger small">載入失敗（'+escH(res&&res.err||'unknown')+'）</span>';return;}
+  if(res.since)document.getElementById('visitSince').textContent='登入次數自 '+fmtT(res.since)+' 起累計；「交卷」是歷來完成作答的次數。點班級列可展開每位學生。';
+  let h='<div class="table-responsive"><table class="table table-sm align-middle mb-1"><thead><tr><th>班級</th><th class="text-end">老師登入</th><th>老師最近</th><th class="text-end">學生登入</th><th class="text-end">交卷</th><th>學生最近</th></tr></thead><tbody>';
+  let tT=0,tS=0,tB=0;
+  res.classes.forEach((c,i)=>{
+    tT+=c.teacher.n;tS+=c.n;tB+=c.submits;
+    h+=`<tr style="cursor:pointer" data-i="${i}" class="visit-row"><td class="fw-bold">▸ ${escH(c.cls)}</td><td class="text-end">${c.teacher.n}</td><td class="small text-muted">${fmtT(c.teacher.last)}</td><td class="text-end">${c.n}</td><td class="text-end">${c.submits}</td><td class="small text-muted">${fmtT(c.last)}</td></tr>`;
+    h+=`<tr id="visit-sub-${i}" hidden><td colspan="6" class="bg-light"><table class="table table-sm mb-0"><thead><tr><th>座號</th><th>姓名</th><th class="text-end">登入</th><th class="text-end">交卷</th><th>最近登入</th></tr></thead><tbody>${c.students.map(x=>`<tr><td>${escH(x.seat)}</td><td>${escH(x.name)}</td><td class="text-end">${x.n}</td><td class="text-end">${x.submits}</td><td class="small text-muted">${fmtT(x.last)}</td></tr>`).join('')}</tbody></table></td></tr>`;
+  });
+  h+=`<tr class="table-primary fw-bold"><td>合計</td><td class="text-end">${tT}</td><td></td><td class="text-end">${tS}</td><td class="text-end">${tB}</td><td></td></tr></tbody></table></div>`;
+  h+=`<div class="small text-muted">校長／全校密碼登入老師後台：${res.school.n} 次（最近 ${fmtT(res.school.last)}）</div>`;
+  box.innerHTML=h;
+  box.querySelectorAll('.visit-row').forEach(tr=>tr.onclick=()=>{const sub=document.getElementById('visit-sub-'+tr.dataset.i);sub.hidden=!sub.hidden;tr.cells[0].textContent=(sub.hidden?'▸ ':'▾ ')+res.classes[tr.dataset.i].cls;});
 }
 async function loadClasses(){
   const box=document.getElementById('clsList');box.innerHTML='<span class="text-muted small">載入中…</span>';
   try{
     const res=await gasPost({action:'listClasses',pw:getPw()});
     if(!Array.isArray(res)||res.error){box.innerHTML='<span class="text-danger small">載入失敗</span>';return;}
+    const valid=res.filter(r=>/^[一二三四五六][甲乙丙丁]$/.test(r.cls)||r.cls==='全校');
+    res.length=0;res.push(...valid);
     if(!res.length){box.innerHTML='<span class="text-muted small">找不到班級資料（請先執行「建立班級密碼」）</span>';return;}
     box.innerHTML='';
     res.forEach(r=>{
