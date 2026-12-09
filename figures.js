@@ -371,5 +371,57 @@
     }
     return out;
   }
-  window.MHFIG = { extra, optionIcon };
+  // ---------- 中高年級補充配圖：時鐘、數列、情境插圖（不必每題都有，只用題目裡的資訊） ----------
+  function clockEl(h, m, cap) {
+    let g = '<circle cx="60" cy="60" r="55" fill="#fff" stroke="' + INK + '" stroke-width="3"/>';
+    for (let n = 1; n <= 12; n++) { const a = rad(n * 30); g += txt(60 + 43 * Math.sin(a), 60 - 43 * Math.cos(a) + 4, String(n), { s: 11, b: 1 }); }
+    const hand = (deg, len, w, col) => line([60, 60], [60 + len * Math.sin(rad(deg)), 60 - len * Math.cos(rad(deg))], false, col, w);
+    g += hand((h % 12) * 30 + m / 2, 26, 5, ACC) + hand(m * 6, 38, 3, '#2471a3') + '<circle cx="60" cy="60" r="4" fill="' + INK + '"/>';
+    g += txt(60, 134, cap, { s: 13, b: 1 });
+    return mk(120, 140, g, 130);
+  }
+  function clocks(t) {
+    if (/24 時制|下午（晚上）|週|速/.test(t)) return [];
+    const list = []; let m;
+    const re = /(上午|下午|晚上|早上)?\s*(\d{1,2})\s*(?:時|點)(?!間|制|鐘)(?:\s*(\d{1,2})\s*分)?/g;
+    while ((m = re.exec(t))) {
+      if (!m[1] && m[3] == null && !/時鐘|同時發車/.test(t)) continue;
+      if (+m[2] > 24) continue;
+      list.push(clockEl(+m[2], +(m[3] || 0), (m[1] ? m[1] + ' ' : '') + m[2] + ' 時' + (m[3] ? ' ' + m[3] + ' 分' : '')));
+    }
+    return list.slice(0, 2);
+  }
+  function sequence(t) {
+    const m = t.match(/(?:(?:\d+|_{2,})\s*、\s*){3,}(?:\d+|_{2,})/);
+    if (!m || !/_{2,}|……/.test(t) || /公|元|人|本|杯/.test(t)) return null;
+    const a = m[0].split(/\s*、\s*/); let g = '';
+    a.forEach((v, i) => { const q = /_/.test(v), x = 6 + i * 68; g += '<rect x="' + x + '" y="6" width="54" height="44" rx="8" fill="' + (q ? '#fdebd0' : FILL) + '" stroke="' + INK + '" stroke-width="2"/>' + txt(x + 27, 35, q ? '?' : v, { s: 17, b: 1 }); if (i < a.length - 1) g += txt(x + 61, 34, '›', { s: 18 }); });
+    return mk(a.length * 68, 56, g);
+  }
+  const WORDS = [['腳踏車', '🚲'], ['遊覽車', '🚌'], ['公車', '🚌'], ['火車', '🚆'], ['高鐵', '🚄'], ['貨車', '🚚'], ['卡車', '🚚'], ['汽車', '🚗'], ['搭車', '🚌'], ['車站', '🚉'],
+    ['蘋果', '🍎'], ['香蕉', '🍌'], ['西瓜', '🍉'], ['鳳梨', '🍍'], ['葡萄', '🍇'], ['果汁', '🧃'], ['牛奶', '🥛'], ['養樂多', '🥛'], ['礦泉水', '💧'], ['醬油', '🍶'], ['飲料', '🥤'], ['蛋糕', '🍰'], ['披薩', '🍕'], ['巧克力', '🍫'], ['糖', '🍬'], ['餅乾', '🍪'], ['便當', '🍱'], ['雞蛋', '🥚'], ['顆蛋', '🥚'], ['牛肉', '🥩'], ['豬肉', '🥩'], ['麵', '🍜'], ['青菜', '🥬'], ['米', '🌾', /(袋|公斤的|煮掉.*)米|米 \d+ 公斤/],
+    ['筆記本', '📒'], ['鉛筆', '✏️'], ['枝筆', '🖊️'], ['橡皮擦', '🧽'], ['影印紙', '📄'], ['紙', '📄', /一張紙|圓形紙/], ['書', '📚'], ['貼紙', '⭐'], ['卡片', '🃏'], ['數字卡', '🃏'], ['繩', '🧵'], ['緞帶', '🎀'], ['毛巾', '🧺'], ['衣服', '👕'], ['電視', '📺'], ['冷氣', '❄️'], ['微波爐', '🍲'], ['積木', '🧱'], ['木頭', '🌲'], ['火柴', '🔥'], ['球', '⚽', /籃球|球隊|紅球|藍球|喜歡.*球/], ['投籃', '🏀'], ['硬幣', '💰'], ['零用錢', '💰'], ['儲蓄', '🐷'], ['票', '🎫'], ['相片', '🖼️'], ['地圖', '🗺️'], ['平面圖', '📐'], ['操場', '🏟️'], ['池塘', '🦆'], ['種', '🌳', /種樹|種一棵/], ['樹', '🌳'], ['雞兔', '🐔🐰'],
+    ['跑', '🏃', /跑步|跑了|跑一|小明跑/], ['跳遠', '🤸'], ['練琴', '🎹'], ['閱讀', '📖'], ['影片', '🎬'], ['電影', '🎬']];
+  function scene(t) {
+    const found = [];
+    WORDS.forEach(([w, e, cond]) => {
+      if (found.length >= 3 || found.some(f => f.e === e || f.w.includes(w))) return;
+      if (cond ? cond.test(t) : t.includes(w)) found.push({ w, e });
+    });
+    if (!found.length || !/？|___|多少|幾/.test(t)) return null;
+    const icons = found.map(f => f.e);
+    const d = document.createElement('div');
+    d.className = 'figscene'; d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'display:inline-flex;gap:18px;padding:10px 26px;border-radius:18px;background:#eef6fc;font-size:48px;line-height:1.2;font-family:Segoe UI Emoji,Apple Color Emoji,Noto Color Emoji,sans-serif';
+    d.textContent = icons.join(' ');
+    return d;
+  }
+  function withExtras(t, grade, U) {
+    const out = extra(t, grade, U);
+    if (out.length || +String(grade)[0] < 3) return out;
+    const s = sequence(t); if (s) return [s];
+    const c = clocks(t); if (c.length) return c;
+    const p = scene(t); return p ? [p] : [];
+  }
+  window.MHFIG = { extra: withExtras, optionIcon };
 })();
