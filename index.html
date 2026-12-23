@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>國語英雄傳</title>
+<title>數學英雄傳</title>
 <style>
   :root { --g:#28a745; --gd:#1e7e34; --bg:#f4f7f6; --ink:#222; --mut:#666; --bad:#c0392b; --ok:#1e7e34; }
   * { box-sizing: border-box; }
@@ -64,7 +64,7 @@
   /* ---- 登入頁美化 ---- */
   #v-login { padding:0; overflow:hidden; }
   .hero { background:linear-gradient(135deg,#1e7e34 0%,#28a745 55%,#5cd17a 100%); color:#fff; padding:30px 28px 26px; position:relative; }
-  .hero::after { content:"📖 ✏️ 📝"; position:absolute; right:22px; top:18px; font-size:1.1rem; opacity:.35; letter-spacing:6px; }
+  .hero::after { content:"➕ ➖ ✖️ ➗"; position:absolute; right:22px; top:18px; font-size:1.1rem; opacity:.35; letter-spacing:6px; }
   .hero .hero-rocket { font-size:3rem; line-height:1; display:inline-block; animation:bob 2.4s ease-in-out infinite; }
   @keyframes bob { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-6px) } }
   .hero-rocket { display:block; } .hero h1 { color:#fff; font-size:2.3rem; margin:6px 0 4px; letter-spacing:2px; }
@@ -126,12 +126,12 @@
   <div id="v-login" class="box center">
     <div class="hero">
       <span class="hero-rocket">🚀</span>
-      <h1>國語英雄傳</h1>
-      <span class="hero-tag">國小 1–6 全年級　國語生字語詞闖關</span>
+      <h1>數學英雄傳</h1>
+      <span class="hero-tag">國小 1–6 全年級　數學闖關</span>
     </div>
     <div class="login-body">
       <div class="qr-box">
-        <img src="qr.svg" alt="掃描 QR Code 進入國語英雄傳" width="150" height="150">
+        <img src="qr.svg" alt="掃描 QR Code 進入數學英雄傳" width="150" height="150">
         <div class="qr-label">📱 掃描 QR Code 快速進入</div>
         <div class="qr-url" id="qr-url"></div>
       </div>
@@ -144,15 +144,24 @@
       </div>
     </div>
     <div id="roster" class="roster hidden"></div>
-    <div class="teacher-bar"><div class="grp"><span class="glab">老師</span><a class="pillbtn" href="teacher.html">👩‍🏫 班級後台</a></div><div class="grp"><a class="pillbtn" href="principal.html">校長後台</a></div></div>
-    <p class="note" style="text-align:center;margin:14px 0">題目由 AI 協助編寫、本校整理，僅供校內練習之用</p>
+    <div class="howto">
+      <h3>🎬 第一次使用？看看說明影片（學生／家長）</h3>
+      <p>約 1 分 45 秒。</p>
+      <video controlsList="nodownload" disablepictureinpicture oncontextmenu="return false" src="student-guide.mp4" controls playsinline preload="none" poster="img/student-guide-poster.jpg"></video>
+    </div>
+    <div class="teacher-bar">
+      <div class="grp"><span class="glab">學生／家長</span><a class="pillbtn" href="student-guide.html">📖 使用說明</a></div>
+      <div class="grp"><span class="glab">老師</span><a class="pillbtn" href="guide.html">📺 使用說明</a><a class="pillbtn" href="teacher.html">👩‍🏫 班級後台</a></div>
+      <div class="grp"><a class="pillbtn" href="math-hero-principal.html" style="border-color:#e0e0e0;color:#bbb;padding:5px 14px;font-size:.9rem" title="校長後台">🔒</a></div>
+    </div>
+    <p class="note" style="text-align:center;margin:14px 0">題目由 AI 協助編寫、本校整理，僅供學生練習使用</p>
   </div>
 
   <div id="v-home" class="box hidden">
     <div class="topbar"><span id="who"></span><span><button class="linkbtn" id="btn-records">我的成績紀錄</button><button class="linkbtn" id="btn-logout">換人</button></span></div>
     <div id="book-banner" class="booknote hidden"></div>
     <h2 class="center">🗺️ 選擇你的年級</h2>
-    <select id="s-grade"></select><span id="sem-note" class="twnote"></span>
+    <select id="s-grade"></select>
     <div id="unit-area" class="hidden">
       <p style="margin:18px 0 0"><b>📍 點擊單元開始挑戰：</b></p>
       <div class="units" id="units"></div>
@@ -208,16 +217,18 @@
 </div>
 
 <script src="questions.js"></script>
+<script src="hard.js"></script>
 <script src="roster.js"></script>
 <script src="zhuyin.js"></script>
+<script src="figures.js"></script>
 <script>
 (function () {
   "use strict";
-  const BACKEND = 'https://script.google.com/macros/s/AKfycbx2oES5Yip5C-Jhhy0lfsBss4gaXaNqb_5pudaUIwbFGWNaLqwOdSL-P4hCzZzY-ejFew/exec';
+  const BACKEND = 'https://script.google.com/macros/s/AKfycbz6-jx-OEZqJEn6hveqlfZILhd3mhcSrEFqv_19W2SMwGSLN_HVnt8FMzZvMTytvqMUEw/exec';
   const SID = (function () {
     try {
-      let v = sessionStorage.getItem('ch_sid');
-      if (!v) { v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); sessionStorage.setItem('ch_sid', v); }
+      let v = sessionStorage.getItem('mh_sid');
+      if (!v) { v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); sessionStorage.setItem('mh_sid', v); }
       return v;
     } catch (e) { return String(Math.random()).slice(2) + Date.now(); }
   })();
@@ -424,7 +435,7 @@
     if (!out.length) return null;
     const box = el('div', { class: 'fig' }); out.forEach(x => box.append(x)); return box;
   }
-  const BOOK_KEY = 'ch_book';
+  const BOOK_KEY = 'mh_book';
   function bookAll() { const b = store.get(BOOK_KEY, {}); return b[pid()] || {}; }
   function bookSave(mine) { const b = store.get(BOOK_KEY, {}); b[pid()] = mine; store.set(BOOK_KEY, b); }
   const bkey = (g, h, q) => g + '|' + (h ? 1 : 0) + '|' + q;
@@ -489,27 +500,24 @@
     goHome();
   }
   function leave() {
-    if (!player || !BACKEND) return;
+    if (!player) return;
     try { navigator.sendBeacon(BACKEND, JSON.stringify({ action: 'bye', sid: SID, cls: player.cls, seat: player.seat })); } catch (e) { }
   }
   window.addEventListener('pagehide', leave);
   function goHome() {
     $('who').textContent = '👤 ' + player.cls + ' ' + player.seat + ' 號　' + player.name;
-    const gi = CN.indexOf(String(player.cls || '')[0]);
-    if (gi >= 0) { $('s-grade').value = String(gi + 1); loadUnits(); }
-    else { $('s-grade').selectedIndex = 0; $('unit-area').classList.add('hidden'); }
+    $('s-grade').selectedIndex = 0;
+    $('unit-area').classList.add('hidden');
     bookBanner();
     show('v-home');
   }
   function best(g, u, hard) {
     let b = null;
-    store.get('ch_records', []).forEach(r => { if (r.p === pid() && r.g === g && r.u === u && !!r.h === !!hard && (b === null || r.s > b)) b = r.s; });
+    store.get('mh_records', []).forEach(r => { if (r.p === pid() && r.g === g && r.u === u && !!r.h === !!hard && (b === null || r.s > b)) b = r.s; });
     return b;
   }
-  function curSem() { const d = new Date(), m = d.getMonth() + 1, day = d.getDate(); return (m >= 8 || (m === 1 && day <= 20)) ? '上' : '下'; }
   function loadUnits() {
-    grade = $('s-grade').value + curSem();
-    $('sem-note').textContent = '　依日期自動選擇：' + gname(grade);
+    grade = $('s-grade').value;
     const box = $('units'); box.textContent = '';
     const nb = bookList(grade).length;
     if (nb) box.append(el('div', { class: 'cell bookcell' }, el('button', { onclick: startBook }, '📕 我的錯題本', el('small', null, '還有 ' + nb + ' 題，每次最多練 10 題'))));
@@ -562,7 +570,7 @@
     const list = $('q-list'); list.textContent = '';
     items.forEach((it, i) => {
       const h4 = el('h4', null, '第 ' + (i + 1) + ' 題　[' + it.type + ']' + (isBook && it.u ? '　' + it.u : ''));
-      if (useTTS() && !/注音/.test(it.q)) { const sb = el('button', { class: 'speak', type: 'button' }, '🔊 唸題目'); sb.onclick = () => speakItem(it, sb); h4.append(sb); }
+      if (useTTS()) { const sb = el('button', { class: 'speak', type: 'button' }, '🔊 唸題目'); sb.onclick = () => speakItem(it, sb); h4.append(sb); }
       const card = el('div', { class: 'q' }, h4, el('div', { class: 'qt' }, zy(it.q)));
       const fig = figureFor(it); if (fig) card.append(fig);
       if (it.type === '選擇') {
@@ -678,22 +686,22 @@
     if (!BACKEND) return;
     const res = await call(payload, 15000);
     if (res !== 'ok' && res !== 'invalid') {
-      const q = store.get('ch_unsent', []); q.push(payload); store.set('ch_unsent', q.slice(-50)); return;
+      const q = store.get('mh_unsent', []); q.push(payload); store.set('mh_unsent', q.slice(-50)); return;
     }
     if (res === 'invalid') {
-      const arr = store.get('ch_records', []);
+      const arr = store.get('mh_records', []);
       for (let i = arr.length - 1; i >= 0; i--) { if (arr[i].t === payload.t) { arr.splice(i, 1); break; } }
-      store.set('ch_records', arr);
+      store.set('mh_records', arr);
       alert('偵測到同一個姓名同時在另一個視窗或電腦登入，這次成績不列入紀錄。');
     }
   }
   function flushUnsent() {
-    const q = store.get('ch_unsent', []); if (!q.length || !BACKEND) return;
-    store.set('ch_unsent', []); q.forEach(sendLog);
+    const q = store.get('mh_unsent', []); if (!q.length || !BACKEND) return;
+    store.set('mh_unsent', []); q.forEach(sendLog);
   }
   function saveRecord(r) {
-    const arr = store.get('ch_records', []); arr.push(r);
-    store.set('ch_records', arr.slice(-300));
+    const arr = store.get('mh_records', []); arr.push(r);
+    store.set('mh_records', arr.slice(-300));
   }
   function retryWrong() {
     items = shuffle(lastRun.wrong).map(w => Object.assign(mkItem(w.raw), { g: w.g, h: w.h, u: w.u }));
@@ -703,7 +711,7 @@
   function retryAll() { if (isBook) startBook(); else startUnit(unit, isHard); }
   function showRecords() {
     const body = $('rec-body'); body.textContent = '';
-    const rs = store.get('ch_records', []).filter(r => r.p === pid()).reverse();
+    const rs = store.get('mh_records', []).filter(r => r.p === pid()).reverse();
     if (!rs.length) { body.append(el('p', null, '還沒有紀錄，快去挑戰吧！')); show('v-records'); return; }
     const t = el('table', null, el('tr', null, ...['時間', '年級', '單元', '分數', '答對', '用時'].map(h => el('th', null, h))));
     rs.forEach(r => {
@@ -712,7 +720,7 @@
     });
     body.append(t); show('v-records');
   }
-  CN.forEach((c, i) => $('s-grade').append(el('option', { value: String(i + 1) }, c + '年級')));
+  GRADES.forEach(g => $('s-grade').append(el('option', { value: g }, gname(g))));
   $('s-grade').insertBefore(el('option', { value: '', disabled: 'disabled', selected: 'selected' }, '請選擇年級…'), $('s-grade').firstChild);
   Object.keys(window.ROSTER || {}).forEach(c => $('p-class').append(el('option', { value: c }, c)));
   $('p-class').onchange = renderRoster;
@@ -737,23 +745,23 @@
     const res = await call({ action: 'clear', pw: pw, cls: scope }, 25000);
     $('btn-clear').disabled = false;
     if (res.indexOf('ok:') === 0) {
-      if (scope === 'all') { store.set('ch_records', []); store.set('ch_unsent', []); }
+      if (scope === 'all') { store.set('mh_records', []); store.set('mh_unsent', []); }
       else {
-        store.set('ch_records', store.get('ch_records', []).filter(r => String(r.p || '').indexOf(scope + '|') !== 0));
-        store.set('ch_unsent', store.get('ch_unsent', []).filter(x => x.cls !== scope));
+        store.set('mh_records', store.get('mh_records', []).filter(r => String(r.p || '').indexOf(scope + '|') !== 0));
+        store.set('mh_unsent', store.get('mh_unsent', []).filter(x => x.cls !== scope));
       }
       const [n, stamp] = res.slice(3).split('|');
       msg.textContent = '✅ 已清除「' + label + '」' + n + ' 筆舊分數紀錄。這台電腦上對應的本機紀錄也一併清除。' +
-        (stamp ? '　備份在試算表的「備份_成績_' + stamp + '」分頁；如果是按錯了，請到試算表上方選單「國語英雄傳 → 還原最近一次清除」。' : '（已自動備份）');
+        (stamp ? '　備份在試算表的「備份_成績_' + stamp + '」分頁；如果是按錯了，請到試算表上方選單「數學英雄傳 → 還原最近一次清除」。' : '（已自動備份）');
       $('s-pw').value = '';
     } else if (res === 'denied') { msg.textContent = '❌ 密碼錯誤。'; }
     else if (res === 'locked') { msg.textContent = '⛔ 錯誤次數過多，已暫時鎖定，請 10 分鐘後再試。'; }
     else if (res === '') { msg.textContent = '⚠ 連不上後端，請檢查網路後再試。'; }
     else { msg.textContent = '⚠ 後端尚未更新到有「清除」功能的版本（回應：' + res.slice(0, 30) + '）。'; }
   };
-  $('btn-rec-clear').onclick = () => { if (confirm('確定清除所有成績紀錄？')) { store.set('ch_records', []); showRecords(); } };
+  $('btn-rec-clear').onclick = () => { if (confirm('確定清除所有成績紀錄？')) { store.set('mh_records', []); showRecords(); } };
   $('btn-logout').onclick = () => { leave(); stopBeat(); player = null; $('p-class').selectedIndex = 0; $('roster').classList.add('hidden'); show('v-login'); };
-  $('qr-url').textContent = 'https://cyysongyy.github.io/chinese-hero/';
+  $('qr-url').textContent = 'https://cyysongyy.github.io/math-hero/';
   flushUnsent();
   show('v-login');
 })();
