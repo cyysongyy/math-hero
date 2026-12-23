@@ -544,6 +544,8 @@
   function best(g, u, hard) {
     let b = null;
     store.get('mh_records', []).forEach(r => { if (r.p === pid() && r.g === g && r.u === u && !!r.h === !!hard && (b === null || r.s > b)) b = r.s; });
+    const c = cloudScore(u, hard);
+    if (c !== null && (b === null || c > b)) b = c;
     return b;
   }
   function curSem() { const d = new Date(), m = d.getMonth() + 1, day = d.getDate(); return (m >= 8 || (m === 1 && day <= 20)) ? '上' : '下'; }
