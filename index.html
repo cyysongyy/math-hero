@@ -161,7 +161,8 @@
     <div class="topbar"><span id="who"></span><span><button class="linkbtn" id="btn-records">我的成績紀錄</button><button class="linkbtn" id="btn-logout">換人</button></span></div>
     <div id="book-banner" class="booknote hidden"></div>
     <h2 class="center">🗺️ 選擇你的年級</h2>
-    <select id="s-grade"></select><span id="sem-note" class="twnote"></span>
+    <select id="s-grade"></select>
+    <select id="s-sem" style="margin-top:8px"><option value="">學期：依日期自動</option><option value="上">上學期</option><option value="下">下學期</option></select><span id="sem-note" class="twnote"></span>
     <div id="unit-area" class="hidden">
       <p style="margin:18px 0 0"><b>📍 點擊單元開始挑戰：</b></p>
       <div class="units" id="units"></div>
@@ -506,6 +507,7 @@
   window.addEventListener('pagehide', leave);
   function goHome() {
     $('who').textContent = '👤 ' + player.cls + ' ' + player.seat + ' 號　' + player.name;
+    $('s-sem').value = '';
     const gi = CN.indexOf(String(player.cls || '')[0]);
     if (gi >= 0) { $('s-grade').value = String(gi + 1); loadUnits(); }
     else { $('s-grade').selectedIndex = 0; $('unit-area').classList.add('hidden'); }
@@ -519,8 +521,10 @@
   }
   function curSem() { const d = new Date(), m = d.getMonth() + 1, day = d.getDate(); return (m >= 8 || (m === 1 && day <= 20)) ? '上' : '下'; }
   function loadUnits() {
-    grade = $('s-grade').value + curSem();
-    $('sem-note').textContent = '　依日期自動選擇：' + gname(grade);
+    if (!$('s-grade').value) return;
+    const manual = $('s-sem').value;
+    grade = $('s-grade').value + (manual || curSem());
+    $('sem-note').textContent = '　' + (manual ? '已選擇：' : '依日期自動選擇：') + gname(grade);
     const box = $('units'); box.textContent = '';
     const nb = bookList(grade).length;
     if (nb) box.append(el('div', { class: 'cell bookcell' }, el('button', { onclick: startBook }, '📕 我的錯題本', el('small', null, '還有 ' + nb + ' 題，每次最多練 10 題'))));
@@ -728,6 +732,7 @@
   Object.keys(window.ROSTER || {}).forEach(c => $('p-class').append(el('option', { value: c }, c)));
   $('p-class').onchange = renderRoster;
   $('s-grade').onchange = loadUnits;
+  $('s-sem').onchange = loadUnits;
   $('btn-submit').onclick = submit;
   $('btn-back1').onclick = () => { if (confirm('離開會放棄目前作答，確定嗎？')) { stopSpeak(); goHome(); } };
   $('btn-back2').onclick = goHome;
