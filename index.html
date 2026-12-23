@@ -161,7 +161,7 @@
     <div class="topbar"><span id="who"></span><span><button class="linkbtn" id="btn-records">我的成績紀錄</button><button class="linkbtn" id="btn-logout">換人</button></span></div>
     <div id="book-banner" class="booknote hidden"></div>
     <h2 class="center">🗺️ 選擇你的年級</h2>
-    <select id="s-grade"></select>
+    <select id="s-grade"></select><span id="sem-note" class="twnote"></span>
     <div id="unit-area" class="hidden">
       <p style="margin:18px 0 0"><b>📍 點擊單元開始挑戰：</b></p>
       <div class="units" id="units"></div>
@@ -506,8 +506,9 @@
   window.addEventListener('pagehide', leave);
   function goHome() {
     $('who').textContent = '👤 ' + player.cls + ' ' + player.seat + ' 號　' + player.name;
-    $('s-grade').selectedIndex = 0;
-    $('unit-area').classList.add('hidden');
+    const gi = CN.indexOf(String(player.cls || '')[0]);
+    if (gi >= 0) { $('s-grade').value = String(gi + 1); loadUnits(); }
+    else { $('s-grade').selectedIndex = 0; $('unit-area').classList.add('hidden'); }
     bookBanner();
     show('v-home');
   }
@@ -516,8 +517,10 @@
     store.get('mh_records', []).forEach(r => { if (r.p === pid() && r.g === g && r.u === u && !!r.h === !!hard && (b === null || r.s > b)) b = r.s; });
     return b;
   }
+  function curSem() { const d = new Date(), m = d.getMonth() + 1, day = d.getDate(); return (m >= 8 || (m === 1 && day <= 20)) ? '上' : '下'; }
   function loadUnits() {
-    grade = $('s-grade').value;
+    grade = $('s-grade').value + curSem();
+    $('sem-note').textContent = '　依日期自動選擇：' + gname(grade);
     const box = $('units'); box.textContent = '';
     const nb = bookList(grade).length;
     if (nb) box.append(el('div', { class: 'cell bookcell' }, el('button', { onclick: startBook }, '📕 我的錯題本', el('small', null, '還有 ' + nb + ' 題，每次最多練 10 題'))));
@@ -720,7 +723,7 @@
     });
     body.append(t); show('v-records');
   }
-  GRADES.forEach(g => $('s-grade').append(el('option', { value: g }, gname(g))));
+  CN.forEach((c, i) => $('s-grade').append(el('option', { value: String(i + 1) }, c + '年級')));
   $('s-grade').insertBefore(el('option', { value: '', disabled: 'disabled', selected: 'selected' }, '請選擇年級…'), $('s-grade').firstChild);
   Object.keys(window.ROSTER || {}).forEach(c => $('p-class').append(el('option', { value: c }, c)));
   $('p-class').onchange = renderRoster;
