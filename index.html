@@ -513,7 +513,7 @@
     }
     player = { name, cls, seat: String(seat) };
     startBeat();
-    await bookPull();
+    await Promise.all([bookPull(), bestPull()]);
     goHome();
   }
   function leave() {
@@ -529,6 +529,17 @@
     else { $('s-grade').selectedIndex = 0; $('unit-area').classList.add('hidden'); }
     bookBanner();
     show('v-home');
+  }
+  let cloudBest = {};
+  async function bestPull() {
+    cloudBest = {};
+    const t = await call({ action: 'bests', cls: player.cls, seat: player.seat }, 10000);
+    try { const r = JSON.parse(t); if (r && r.ok) cloudBest = r.best || {}; } catch (e) { }
+  }
+  function cloudScore(u, hard) {   // 單元名稱在所有年級中唯一時，才採用雲端最高分
+    let n = 0; Object.keys(window.QB).forEach(g => window.QB[g].forEach(x => { if (x.unit === u) n++; }));
+    const v = cloudBest[u + (hard ? '（挑戰題）' : '')];
+    return n === 1 && v !== undefined ? v : null;
   }
   function best(g, u, hard) {
     let b = null;
