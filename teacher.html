@@ -155,6 +155,12 @@
       <h2>📉 概念答對率（最需要加強的 12 個）</h2>
       <div class="scroll" id="con"></div>
     </div>
+    <div class="box" id="book-box">
+      <h2>📕 學生錯題本</h2>
+      <p class="hint">每位學生還沒克服的錯題（同一題答對 2 次就畢業）。學生登入或交卷時同步到雲端。點學生列可展開題目。</p>
+      <div style="margin-bottom:8px"><button id="bk-load">載入錯題本</button> <span class="hint" id="bk-info"></span></div>
+      <div class="scroll" id="bkbox"></div>
+    </div>
     <div class="box">
       <h2>🕒 最近作答紀錄</h2>
       <div class="scroll"><table id="recent"></table></div>
@@ -328,6 +334,36 @@
   }
 
   let sortKey = 'seat', sortDir = 1;
+  // 錯題本（雲端）
+  async function loadBook() {
+    const box = $('bkbox'); box.textContent = '載入中…';
+    let res;
+    try {
+      const r = await fetch(BACKEND, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'bookreport', cls: cred.cls, pw: cred.pw }) });
+      res = JSON.parse((await r.text()).trim());
+    } catch (e) { box.textContent = '讀不到錯題本，請確認後端已更新並部署新版本。'; return; }
+    if (!res.ok) { box.textContent = '讀取失敗（' + (res.err || '') + '）'; return; }
+    const m = {};
+    res.rows.forEach(r => { const k = r[0] + '|' + r[1]; (m[k] = m[k] || { cls: r[0], seat: r[1], name: r[2], list: [] }).list.push(r); });
+    const ss = Object.values(m).sort((a, b) => b.list.length - a.list.length || (a.cls + a.seat).localeCompare(b.cls + b.seat));
+    $('bk-info').textContent = ss.length + ' 位學生有錯題，共 ' + res.rows.length + ' 題';
+    box.textContent = '';
+    if (!ss.length) { box.textContent = '目前沒有錯題紀錄。'; return; }
+    const tb = el('table'); tb.append(el('thead', null, el('tr', null, ['班級', '座號', '姓名', '待克服題數', '最近更新'].map(t => el('th', null, t)))));
+    const body = el('tbody');
+    ss.forEach(s => {
+      const last = Math.max(...s.list.map(r => r[8]));
+      const tr = el('tr', { style: 'cursor:pointer' }, el('td', null, s.cls), el('td', null, s.seat), el('td', { style: 'font-weight:700' }, '▸ ' + s.name), el('td', null, String(s.list.length)), el('td', null, fmtT(last)));
+      const sub = el('tr', { class: 'hidden' }, el('td', { colspan: '5' }, (() => {
+        const t = el('table'); t.append(el('thead', null, el('tr', null, ['年級學期', '單元', '題目', '已答對'].map(x => el('th', null, x)))));
+        const b = el('tbody'); s.list.forEach(r => b.append(el('tr', null, el('td', null, r[3] + (r[4] ? '（挑戰）' : '')), el('td', null, r[5]), el('td', null, r[6]), el('td', null, r[7] + '/2')))); t.append(b); return t;
+      })()));
+      tr.onclick = () => { sub.classList.toggle('hidden'); tr.cells[2].textContent = (sub.classList.contains('hidden') ? '▸ ' : '▾ ') + s.name; };
+      body.append(tr, sub);
+    });
+    tb.append(body); box.append(tb);
+  }
+  $('bk-load').onclick = loadBook;
   function render() {
     const all = data.cls === '全校';
     $('title').textContent = all ? '全校　數學英雄傳後台' : data.cls + '　班級後台';

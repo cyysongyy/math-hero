@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>數學英雄傳 · 校長後台</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:100vh}
 #loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh}
@@ -25,6 +24,8 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
 .winner-block{border-radius:12px;padding:1rem;margin-top:.75rem}
 .winner-top{background:#f0fdf4;border-left:5px solid #22c55e}
 .winner-imp{background:#fff7ed;border-left:5px solid #f97316}
+.winner-avg{background:#eff6ff;border-left:5px solid #3b82f6}
+.school-card{background:linear-gradient(135deg,#fff8e1,#fff);border:2px solid #f59e0b;border-radius:16px;padding:1.25rem;box-shadow:0 3px 12px rgba(0,0,0,.07);height:100%}
 .winner-name{font-size:1.15rem;font-weight:700;margin:.2rem 0 .15rem}
 .winner-sub{font-size:.8rem;color:#6b7280}
 .gashapon-badge{display:inline-block;background:linear-gradient(135deg,#ff6b6b,#feca57);color:white;border-radius:50px;padding:3px 10px;font-size:.75rem;font-weight:700;margin-top:.4rem}
@@ -70,9 +71,9 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
     <div class="tab-bar">
       <button class="tab-btn active" id="tbHonor" onclick="switchTab('honor')">🏆 學期榮譽榜</button>
       <button class="tab-btn" id="tbScores" onclick="switchTab('scores')">📊 全校成績</button>
-      <button class="tab-btn" id="tbAnalysis" onclick="switchTab('analysis')">📈 班級分析</button>
       <button class="tab-btn" id="tbAnnounce" onclick="switchTab('announce')">📢 公告欄</button>
       <button class="tab-btn" id="tbPwmgr" onclick="switchTab('pwmgr')">🔑 老師密碼</button>
+      <button class="tab-btn" id="tbBook" onclick="switchTab('book')">📕 學生錯題本</button>
     </div>
     <div id="tabHonor">
       <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
@@ -110,27 +111,38 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
         </table>
       </div>
     </div>
-    <div id="tabAnalysis" hidden>
-      <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-        <select id="anaSem" class="form-select form-select-sm" style="width:auto" onchange="renderAnalysis()">
-          <option value="all">全部學期</option>
-        </select>
-        <span class="text-muted small">每班一張卡：分數分布、各單元平均（弱的排上面）、每日平均走勢</span>
-      </div>
-      <div class="announce-box mb-3">
-        <h6 class="fw-bold mb-2">🏫 各班平均分比較</h6>
-        <div style="position:relative;height:240px"><canvas id="anaOverview"></canvas></div>
-      </div>
-      <div id="anaBoard" class="row g-3"></div>
-    </div>
     <div id="tabPwmgr" hidden>
-      <div class="announce-box" style="max-width:520px">
+      <div class="row g-3 align-items-start">
+      <div class="col-12 col-lg-5">
+      <div class="announce-box">
         <h6 class="fw-bold mb-1">🔑 重設老師班級密碼</h6>
         <p class="text-muted small mb-3">重設後該班密碼恢復預設 <code>001</code>，老師下次登入再自行更改。</p>
         <div id="clsList" class="mb-3"></div>
         <button class="btn btn-outline-primary btn-sm" onclick="loadClasses()">🔄 重新載入班級列表</button>
         <div id="pwmgrMsg" class="mt-2 small"></div>
       </div>
+      </div>
+      <div class="col-12 col-lg-7">
+        <div class="announce-box">
+          <div class="d-flex align-items-center mb-1">
+            <h6 class="fw-bold mb-0">📋 登入次數紀錄</h6>
+            <button class="btn btn-outline-primary btn-sm ms-auto" onclick="loadVisits()">🔄 重新整理</button>
+          </div>
+          <p class="text-muted small mb-2" id="visitSince">各班老師與學生的登入次數。點班級那一列可展開每位學生。</p>
+          <div id="visitBox"></div>
+        </div>
+      </div>
+      </div>
+    </div>
+    <div id="tabBook" hidden>
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <select id="bkClass" class="form-select form-select-sm" style="max-width:140px"><option value="">全部班級</option></select>
+        <input id="bkName" class="form-control form-control-sm" style="max-width:160px" placeholder="搜尋姓名">
+        <button class="btn btn-sm btn-primary" onclick="loadBook(true)">重新載入</button>
+        <span class="small text-muted" id="bkInfo"></span>
+      </div>
+      <div class="small text-muted mb-2">每位學生目前還沒畢業的錯題（同一題答對 2 次就會畢業）。點學生列可展開題目。資料在學生登入或交卷時同步到雲端。</div>
+      <div id="bkBox"></div>
     </div>
     <div id="tabAnnounce" hidden>
       <div class="row g-3">
@@ -161,6 +173,7 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
   <div style="color:#1a4fa0;font-weight:500">資料載入中…</div>
 </div>
 
+<script src="roster.js"></script>
 <script>
 const GAS_URL='https://script.google.com/macros/s/AKfycbz6-jx-OEZqJEn6hveqlfZILhd3mhcSrEFqv_19W2SMwGSLN_HVnt8FMzZvMTytvqMUEw/exec';
 const HARD_GRADES=['五','六'];
@@ -188,10 +201,9 @@ async function loadAll(){
     allLogs.forEach(r=>{r._ts=r.timestamp||r['登入時間']||'';r._name=r.name||r['學生姓名']||'';r._cls=r.gradeClass||r['班級']||'';r._seat=r.seatNum||r['座號']||'';r._unit=r.unit||r['測驗單元']||'';r._score=parseFloat(r.score||r['分數']||0);r._dur=r.duration||r['考試時間']||'';r._sem=getSemester(r._ts);r._hard=HARD_GRADES.some(g=>r._cls.startsWith(g));r._ws=r._hard?r._score*2:r._score;});
     const sems=[...new Set(allLogs.map(r=>r._sem).filter(Boolean))].sort().reverse();
     const setOpts=(id,vals,cur)=>{const el=document.getElementById(id),prev=el.value;el.innerHTML=cur+vals.map(v=>`<option>${v}</option>`).join('');if(vals.includes(prev))el.value=prev;};
-    setOpts('semSel',sems,'<option value="all">全部學期</option>');setOpts('fSem',sems,'<option value="">所有學期</option>');setOpts('anaSem',sems,'<option value="all">全部學期</option>');
+    setOpts('semSel',sems,'<option value="all">全部學期</option>');setOpts('fSem',sems,'<option value="">所有學期</option>');
     const classes=[...new Set(allLogs.map(r=>r._cls).filter(Boolean))].sort();setOpts('fClass',classes,'<option value="">所有班級</option>');
     updateStats();renderHonor();renderScores();
-    if(!document.getElementById('tabAnalysis').hidden)renderAnalysis();
     document.getElementById('annText').value=annRes.announcement||'';updatePreview();
     document.getElementById('lastSync').textContent='更新：'+new Date().toLocaleTimeString('zh-TW');
   }catch(e){alert('⚠️ 無法連線後台：'+e.message);}
@@ -202,13 +214,38 @@ function updateStats(){
   const uniq=new Set(allLogs.map(r=>r._cls+'__'+r._name));document.getElementById('sStudents').textContent=uniq.size;
   const avg=allLogs.length?(allLogs.reduce((s,r)=>s+r._score,0)/allLogs.length).toFixed(1):'-';document.getElementById('sAvg').textContent=avg;
 }
+const MIN_TRIES=3;   // 平均冠軍至少要作答幾次，避免只考一次就拿第一
+// 每位學生的次數、原始分總和、（加權）總分；只算網站名單上的學生，測試資料不列入
+function studentStats(logs,useWeight){
+  const roster=window.ROSTER,m={};
+  logs.forEach(r=>{
+    if(roster&&!(roster[r._cls]||[]).some(x=>x[1]===r._name))return;
+    const k=r._cls+'|'+r._name;
+    if(!m[k])m[k]={cls:r._cls,name:r._name,n:0,sum:0,total:0};
+    m[k].n++;m[k].sum+=r._score;m[k].total+=useWeight?r._ws:r._score;
+  });
+  return Object.values(m);
+}
+function bestTotal(list){const max=Math.max(...list.map(x=>x.total));return list.length?{value:max,who:list.filter(x=>x.total===max)}:null;}
+function bestAverage(list){
+  const ok=list.filter(x=>x.n>=MIN_TRIES);if(!ok.length)return null;
+  const avg=x=>Math.round(x.sum/x.n*10)/10,max=Math.max(...ok.map(avg));
+  return{value:max,who:ok.filter(x=>avg(x)===max)};
+}
+let schoolWinners={};
+function schoolCard(title,res,detail){
+  return `<div class="col-12 col-md-6"><div class="school-card"><span class="badge bg-warning text-dark">${title}</span>${res?`<div class="winner-name" style="font-size:1.5rem">${res.who.map(x=>x.cls+' '+x.name).join('、')}</div><div class="winner-sub">${detail(res)}</div>`:'<p class="no-data mt-2">尚無符合資格的資料</p>'}</div></div>`;
+}
 function renderHonor(){
   const semFilter=document.getElementById('semSel').value,useWeight=document.getElementById('chkWeight').checked;
-  const logs=allLogs.filter(r=>semFilter==='all'||r._sem===semFilter);
+  const logs=allLogs.filter(r=>(semFilter==='all'||r._sem===semFilter)&&(!window.ROSTER||(window.ROSTER[r._cls]||[]).some(x=>x[1]===r._name)));   // 只算名單上的學生
   const byClass={};logs.forEach(r=>{if(!byClass[r._cls])byClass[r._cls]=[];byClass[r._cls].push(r);});
   const classOrder=['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];
   const sortedCls=Object.keys(byClass).sort((a,b)=>{const ia=classOrder.indexOf(a),ib=classOrder.indexOf(b);return(ia>=0&&ib>=0)?ia-ib:a.localeCompare(b,'zh-TW');});
   honorWinners={};let winnerCount=0,html='';
+  const stats=studentStats(logs,useWeight);
+  schoolWinners={total:bestTotal(stats),avg:bestAverage(stats)};
+  const schoolHtml=stats.length?schoolCard('👑 全校總分冠軍',schoolWinners.total,r=>`累積${useWeight?'加權':''}分 <strong>${r.value.toFixed(0)}</strong>`)+schoolCard('🌟 全校平均最高分冠軍',schoolWinners.avg,r=>`平均 <strong>${r.value}</strong> 分（作答 ${r.who.map(x=>x.n).join('、')} 次；至少 ${MIN_TRIES} 次才列入）`):'';
   sortedCls.forEach(cls=>{
     const recs=byClass[cls],isHard=HARD_GRADES.some(g=>cls.startsWith(g));
     const totals={},timeline={};
@@ -217,11 +254,13 @@ function renderHonor(){
     let best=null,bestGain=-Infinity;
     Object.entries(timeline).forEach(([name,arr])=>{if(arr.length<2)return;arr.sort((a,b)=>a.ts-b.ts);const half=Math.ceil(arr.length/2);const ea=arr.slice(0,half).reduce((s,e)=>s+(useWeight?e.ws:e.raw),0)/half;const la=arr.slice(-half).reduce((s,e)=>s+(useWeight?e.ws:e.raw),0)/half;const g=la-ea;if(g>bestGain){bestGain=g;best={name,earlyAvg:ea.toFixed(1),lateAvg:la.toFixed(1),gain:g.toFixed(1)};}});
     if(best&&topEntry&&best.name===topEntry[0]){let b2=null,g2=-Infinity;Object.entries(timeline).filter(([n])=>n!==topEntry[0]).forEach(([name,arr])=>{if(arr.length<2)return;arr.sort((a,b)=>a.ts-b.ts);const half=Math.ceil(arr.length/2);const e=arr.slice(0,half).reduce((s,e)=>s+(useWeight?e.ws:e.raw),0)/half;const l=arr.slice(-half).reduce((s,e)=>s+(useWeight?e.ws:e.raw),0)/half;const g=l-e;if(g>g2){g2=g;b2={name,earlyAvg:e.toFixed(1),lateAvg:l.toFixed(1),gain:g.toFixed(1)};}});if(b2)best=b2;}
-    honorWinners[cls]={top:topEntry,improved:best};
+    const clsAvg=bestAverage(stats.filter(x=>x.cls===cls));
+    honorWinners[cls]={top:topEntry,improved:best,avg:clsAvg};
+    const avgBlock=clsAvg?`<div class="winner-block winner-avg"><span class="badge bg-primary">🎯 平均冠軍</span><div class="winner-name">${clsAvg.who.map(x=>x.name).join('、')}</div><div class="winner-sub">平均 <strong>${clsAvg.value}</strong> 分（至少作答 ${MIN_TRIES} 次）</div></div>`:`<div class="no-data">平均冠軍：還沒有人作答滿 ${MIN_TRIES} 次</div>`;
     if(topEntry)winnerCount++;if(best&&best.gain>0)winnerCount++;
-    html+=`<div class="col-12 col-sm-6 col-xl-4"><div class="class-card"><div class="d-flex align-items-center"><span class="fw-bold fs-5">${cls}</span>${isHard?'<span class="hard-badge ms-2">挑戰題 ×2</span>':''}<span class="text-muted small ms-auto">${recs.length} 筆</span></div>${topEntry?`<div class="winner-block winner-top"><div class="d-flex justify-content-between align-items-start"><div><span class="badge bg-success">🏆 總分冠軍</span><div class="winner-name">${topEntry[0]}</div><div class="winner-sub">累積${useWeight?'加權':''}分 <strong>${topEntry[1].toFixed(0)}</strong></div></div><div class="text-center ms-2"><div style="font-size:1.8rem">🎰</div><div class="gashapon-badge">×1 次扭蛋</div></div></div></div>`:'<p class="no-data mt-2">尚無資料</p>'}${best&&best.gain>0?`<div class="winner-block winner-imp"><div class="d-flex justify-content-between align-items-start"><div><span class="badge bg-warning text-dark">📈 進步最多</span><div class="winner-name">${best.name}</div><div class="winner-sub">前期 ${best.earlyAvg} → 後期 ${best.lateAvg}（+${best.gain}）</div></div><div class="text-center ms-2"><div style="font-size:1.8rem">🎰</div><div class="gashapon-badge">×1 次扭蛋</div></div></div></div>`:(best?`<div class="no-data">進步幅度：${best.gain}（尚無正成長）</div>`:'')}</div></div>`;
+    html+=`<div class="col-12 col-sm-6 col-xl-4"><div class="class-card"><div class="d-flex align-items-center"><span class="fw-bold fs-5">${cls}</span>${isHard?'<span class="hard-badge ms-2">挑戰題 ×2</span>':''}<span class="text-muted small ms-auto">${recs.length} 筆</span></div>${topEntry?`<div class="winner-block winner-top"><div class="d-flex justify-content-between align-items-start"><div><span class="badge bg-success">🏆 總分冠軍</span><div class="winner-name">${topEntry[0]}</div><div class="winner-sub">累積${useWeight?'加權':''}分 <strong>${topEntry[1].toFixed(0)}</strong></div></div><div class="text-center ms-2"><div style="font-size:1.8rem">🎰</div><div class="gashapon-badge">×1 次扭蛋</div></div></div></div>`:'<p class="no-data mt-2">尚無資料</p>'}${avgBlock}${best&&best.gain>0?`<div class="winner-block winner-imp"><div class="d-flex justify-content-between align-items-start"><div><span class="badge bg-warning text-dark">📈 進步最多</span><div class="winner-name">${best.name}</div><div class="winner-sub">前期 ${best.earlyAvg} → 後期 ${best.lateAvg}（+${best.gain}）</div></div><div class="text-center ms-2"><div style="font-size:1.8rem">🎰</div><div class="gashapon-badge">×1 次扭蛋</div></div></div></div>`:(best?`<div class="no-data">進步幅度：${best.gain}（尚無正成長）</div>`:'')}</div></div>`;
   });
-  document.getElementById('honorBoard').innerHTML=html||'<p class="text-muted text-center py-4">尚無成績資料</p>';
+  document.getElementById('honorBoard').innerHTML=(html?schoolHtml+html:'')||'<p class="text-muted text-center py-4">尚無成績資料</p>';
   document.getElementById('sWinners').textContent=winnerCount;
 }
 function sortBy(field){if(sortField===field)sortAscState[field]=!sortAscState[field];else{sortField=field;sortAscState[field]=false;}renderScores();}
@@ -240,93 +279,79 @@ function exportCSV(){const cols=['時間','姓名','班級','座號','單元','�
 function updatePreview(){document.getElementById('annPreview').textContent=document.getElementById('annText').value;}
 document.getElementById('annText').addEventListener('input',updatePreview);
 async function saveAnnounce(){try{const res=await gasPost({action:'saveAnnouncement',text:document.getElementById('annText').value,pw:getPw()});if(res.error==='unauthorized'){doLogout();alert('登入已失效，請重新登入。');return;}const el=document.getElementById('annSaved');el.hidden=false;setTimeout(()=>el.hidden=true,3000);}catch(e){alert('儲存失敗：'+e.message);}}
-function fillAnnounceFromHonor(){const sem=document.getElementById('semSel').value,semLabel=sem==='all'?'本學期':sem;let lines=[`🎉 ${semLabel} — 數學英雄榮譽券得主名單\n`,'以下同學各獲得 10 張榮譽券（可換 1 次扭蛋）：\n'];const classOrder=['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];Object.keys(honorWinners).sort((a,b)=>{const ia=classOrder.indexOf(a),ib=classOrder.indexOf(b);return(ia>=0&&ib>=0)?ia-ib:a.localeCompare(b,'zh-TW');}).forEach(c=>{const w=honorWinners[c];lines.push(`【${c}】`);if(w.top)lines.push(`  🏆 總分冠軍：${w.top[0]}`);if(w.improved&&w.improved.gain>0)lines.push(`  📈 進步最多：${w.improved.name}`);lines.push('');});lines.push('恭喜以上同學！歡迎到校長室換取扭蛋。');document.getElementById('annText').value=lines.join('\n');updatePreview();}
-// ── 班級分析圖表 ──
-let anaCharts=[];
-const anaEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const anaColor=v=>v<60?'#dc2626':v<80?'#f59e0b':'#16a34a';
-const anaAvg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
-function renderAnalysis(){
-  anaCharts.forEach(c=>c.destroy());anaCharts=[];
-  const board=document.getElementById('anaBoard');
-  if(typeof Chart==='undefined'){board.innerHTML='<p class="text-danger">圖表套件載入失敗，請檢查網路後重新整理頁面。</p>';return;}
-  const sem=document.getElementById('anaSem').value;
-  const logs=allLogs.filter(r=>r._cls&&(sem==='all'||r._sem===sem));
-  const by={};logs.forEach(r=>{(by[r._cls]=by[r._cls]||[]).push(r);});
-  const order=['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];
-  const classes=Object.keys(by).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return(ia>=0&&ib>=0)?ia-ib:a.localeCompare(b,'zh-TW');});
-  if(!classes.length){board.innerHTML='<p class="text-muted text-center py-4">尚無成績資料</p>';
-    anaCharts.push(new Chart(document.getElementById('anaOverview'),{type:'bar',data:{labels:[],datasets:[]}}));return;}
-  // 各班平均比較
-  const avgs=classes.map(c=>+anaAvg(by[c].map(r=>r._score)).toFixed(1));
-  anaCharts.push(new Chart(document.getElementById('anaOverview'),{type:'bar',
-    data:{labels:classes,datasets:[{label:'平均分',data:avgs,backgroundColor:avgs.map(anaColor)}]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100}}}}));
-  // 每班一張卡
-  let html='';
-  classes.forEach((c,i)=>{
-    const recs=by[c],sc=recs.map(r=>r._score);
-    const stu=new Set(recs.map(r=>r._name)).size;
-    const pass=Math.round(sc.filter(x=>x>=60).length/sc.length*100);
-    const high=Math.round(sc.filter(x=>x>=90).length/sc.length*100);
-    const u={};recs.forEach(r=>{const k=r._unit||'（未填單元）';(u[k]=u[k]||[]).push(r._score);});
-    const units=Object.keys(u).map(k=>({k,avg:+anaAvg(u[k]).toFixed(1),n:u[k].length})).sort((a,b)=>a.avg-b.avg);
-    const weak=units[0];
-    const uh=Math.max(120,units.length*26+30);
-    html+=`<div class="col-12 col-xl-6"><div class="class-card">
-      <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
-        <span class="fw-bold fs-5">${anaEsc(c)}</span>
-        <span class="badge bg-secondary">${recs.length} 筆</span><span class="badge bg-secondary">${stu} 人</span>
-        <span class="badge" style="background:${anaColor(avgs[i])}">平均 ${avgs[i]}</span>
-        <span class="badge bg-light text-dark border">及格率 ${pass}%</span><span class="badge bg-light text-dark border">90分以上 ${high}%</span>
-      </div>
-      ${weak&&units.length>1?`<div class="small text-muted mb-2">⚠️ 最需加強：${anaEsc(weak.k)}（平均 ${weak.avg}，${weak.n} 筆）</div>`:'<div class="mb-2"></div>'}
-      <div class="row g-2">
-        <div class="col-12 col-md-5"><div class="small fw-bold text-center">分數分布</div><div style="position:relative;height:170px"><canvas id="anaD${i}"></canvas></div></div>
-        <div class="col-12 col-md-7"><div class="small fw-bold text-center">每日平均走勢</div><div style="position:relative;height:170px"><canvas id="anaT${i}"></canvas></div></div>
-        <div class="col-12"><div class="small fw-bold text-center mt-2">各單元平均分（低→高）</div><div style="position:relative;height:${uh}px"><canvas id="anaU${i}"></canvas></div></div>
-      </div></div></div>`;
-  });
-  board.innerHTML=html;
-  classes.forEach((c,i)=>{
-    const recs=by[c],sc=recs.map(r=>r._score);
-    const bands=[sc.filter(x=>x<60).length,sc.filter(x=>x>=60&&x<80).length,sc.filter(x=>x>=80&&x<90).length,sc.filter(x=>x>=90).length];
-    anaCharts.push(new Chart(document.getElementById('anaD'+i),{type:'doughnut',
-      data:{labels:['<60','60–79','80–89','90–100'],datasets:[{data:bands,backgroundColor:['#dc2626','#f59e0b','#38bdf8','#16a34a']}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{boxWidth:12,font:{size:11}}}}}}));
-    const d={};recs.forEach(r=>{const t=new Date(r._ts);if(isNaN(t))return;const k=(t.getMonth()+1)+'/'+t.getDate();const key=t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate();(d[key]=d[key]||{k,v:[]}).v.push(r._score);});
-    const days=Object.keys(d).sort((a,b)=>a-b).map(k=>d[k]);
-    anaCharts.push(new Chart(document.getElementById('anaT'+i),{type:'line',
-      data:{labels:days.map(x=>x.k),datasets:[{label:'平均分',data:days.map(x=>+anaAvg(x.v).toFixed(1)),borderColor:'#1a4fa0',backgroundColor:'rgba(26,79,160,.12)',fill:true,tension:.25,pointRadius:3}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100},x:{ticks:{maxTicksLimit:8}}}}}));
-    const u={};recs.forEach(r=>{const k=r._unit||'（未填單元）';(u[k]=u[k]||[]).push(r._score);});
-    const units=Object.keys(u).map(k=>({k,avg:+anaAvg(u[k]).toFixed(1)})).sort((a,b)=>a.avg-b.avg);
-    anaCharts.push(new Chart(document.getElementById('anaU'+i),{type:'bar',
-      data:{labels:units.map(x=>x.k),datasets:[{data:units.map(x=>x.avg),backgroundColor:units.map(x=>anaColor(x.avg))}]},
-      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-        scales:{x:{min:0,max:100},y:{ticks:{callback:function(v){const l=this.getLabelForValue(v);return l.length>16?l.slice(0,16)+'…':l;},font:{size:11}}}}}}));
-  });
-}
+function fillAnnounceFromHonor(){const sem=document.getElementById('semSel').value,semLabel=sem==='all'?'本學期':sem;let lines=[`🎉 ${semLabel} — 數學英雄榮譽券得主名單\n`,'以下同學各獲得 10 張榮譽券（可換 1 次扭蛋）：\n'];const classOrder=['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];Object.keys(honorWinners).sort((a,b)=>{const ia=classOrder.indexOf(a),ib=classOrder.indexOf(b);return(ia>=0&&ib>=0)?ia-ib:a.localeCompare(b,'zh-TW');}).forEach(c=>{const w=honorWinners[c];lines.push(`【${c}】`);if(w.top)lines.push(`  🏆 總分冠軍：${w.top[0]}`);if(w.avg)lines.push(`  🎯 平均冠軍：${w.avg.who.map(x=>x.name).join('、')}（${w.avg.value} 分）`);if(w.improved&&w.improved.gain>0)lines.push(`  📈 進步最多：${w.improved.name}`);lines.push('');});const sw=schoolWinners,names=r=>r.who.map(x=>x.cls+' '+x.name).join('、');if(sw.total)lines.push(`👑 全校總分冠軍：${names(sw.total)}`);if(sw.avg)lines.push(`🌟 全校平均最高分冠軍：${names(sw.avg)}（${sw.avg.value} 分）`);lines.push('');lines.push('恭喜以上同學！歡迎到校長室換取扭蛋。');document.getElementById('annText').value=lines.join('\n');updatePreview();}
 function switchTab(tab){
-  ['honor','scores','analysis','announce','pwmgr'].forEach(t=>{
+  ['honor','scores','announce','pwmgr','book'].forEach(t=>{
     document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).hidden=(t!==tab);
     document.getElementById('tb'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab);
   });
-  if(tab==='analysis')renderAnalysis();
-  if(tab==='pwmgr'&&!document.getElementById('clsList').hasChildNodes())loadClasses();
+  if(tab==='book'&&!bkRows)loadBook();
+  if(tab==='pwmgr'){if(!document.getElementById('clsList').hasChildNodes())loadClasses();loadVisits();}
 }
+const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT=t=>t?new Date(t).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+async function loadVisits(){
+  const box=document.getElementById('visitBox');box.innerHTML='<span class="text-muted small">載入中…</span>';
+  let res;
+  try{res=await gasPost({action:'loginStats',pw:getPw()});}
+  catch(e){box.innerHTML='<span class="text-danger small">還讀不到登入紀錄：請確認 Apps Script 已加入 visits.gs 並部署新版本。</span>';return;}
+  if(!res||!res.ok){box.innerHTML='<span class="text-danger small">載入失敗（'+escH(res&&res.err||'unknown')+'）</span>';return;}
+  if(res.since)document.getElementById('visitSince').textContent='登入次數自 '+fmtT(res.since)+' 起累計；「交卷」是歷來完成作答的次數。點班級列可展開每位學生。';
+  let h='<div class="table-responsive"><table class="table table-sm align-middle mb-1"><thead><tr><th>班級</th><th class="text-end">老師登入</th><th>老師最近</th><th class="text-end">學生登入</th><th class="text-end">交卷</th><th>學生最近</th></tr></thead><tbody>';
+  let tT=0,tS=0,tB=0;
+  res.classes.forEach((c,i)=>{
+    tT+=c.teacher.n;tS+=c.n;tB+=c.submits;
+    h+=`<tr style="cursor:pointer" data-i="${i}" class="visit-row"><td class="fw-bold">▸ ${escH(c.cls)}</td><td class="text-end">${c.teacher.n}</td><td class="small text-muted">${fmtT(c.teacher.last)}</td><td class="text-end">${c.n}</td><td class="text-end">${c.submits}</td><td class="small text-muted">${fmtT(c.last)}</td></tr>`;
+    h+=`<tr id="visit-sub-${i}" hidden><td colspan="6" class="bg-light"><table class="table table-sm mb-0"><thead><tr><th>座號</th><th>姓名</th><th class="text-end">登入</th><th class="text-end">交卷</th><th>最近登入</th></tr></thead><tbody>${c.students.map(x=>`<tr><td>${escH(x.seat)}</td><td>${escH(x.name)}</td><td class="text-end">${x.n}</td><td class="text-end">${x.submits}</td><td class="small text-muted">${fmtT(x.last)}</td></tr>`).join('')}</tbody></table></td></tr>`;
+  });
+  h+=`<tr class="table-primary fw-bold"><td>合計</td><td class="text-end">${tT}</td><td></td><td class="text-end">${tS}</td><td class="text-end">${tB}</td><td></td></tr></tbody></table></div>`;
+  h+=`<div class="small text-muted">校長／全校密碼登入老師後台：${res.school.n} 次（最近 ${fmtT(res.school.last)}）</div>`;
+  box.innerHTML=h;
+  box.querySelectorAll('.visit-row').forEach(tr=>tr.onclick=()=>{const sub=document.getElementById('visit-sub-'+tr.dataset.i);sub.hidden=!sub.hidden;tr.cells[0].textContent=(sub.hidden?'▸ ':'▾ ')+res.classes[tr.dataset.i].cls;});
+}
+let bkRows=null;
+async function loadBook(force){
+  const box=document.getElementById('bkBox');box.innerHTML='<span class="text-muted small">載入中…</span>';
+  let res;
+  try{res=await gasPost({action:'bookreport',role:'principal',pw:getPw()});}catch(e){box.innerHTML='<span class="text-danger small">連不上後端</span>';return;}
+  if(!res||!res.ok){box.innerHTML='<span class="text-danger small">還讀不到錯題本：請確認 Apps Script 已更新並部署新版本。（'+escH(res&&res.err||'無回應')+'）</span>';return;}
+  bkRows=res.rows;
+  const sel=document.getElementById('bkClass');
+  if(sel.options.length<=1)[...new Set(bkRows.map(r=>r[0]))].sort().forEach(c=>sel.append(new Option(c,c)));
+  renderBook();
+}
+function renderBook(){
+  const box=document.getElementById('bkBox'),cl=document.getElementById('bkClass').value,nm=document.getElementById('bkName').value.trim();
+  const m={};
+  (bkRows||[]).forEach(r=>{if(cl&&r[0]!==cl)return;if(nm&&r[2].indexOf(nm)<0)return;const k=r[0]+'|'+r[1];(m[k]=m[k]||{cls:r[0],seat:r[1],name:r[2],list:[]}).list.push(r);});
+  const ss=Object.values(m).sort((a,b)=>b.list.length-a.list.length||(a.cls+a.seat).localeCompare(b.cls+b.seat));
+  document.getElementById('bkInfo').textContent=ss.length+' 位學生有錯題，共 '+ss.reduce((n,s)=>n+s.list.length,0)+' 題';
+  if(!ss.length){box.innerHTML='<div class="text-muted small">目前沒有錯題紀錄。</div>';return;}
+  let h='<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>班級</th><th>座號</th><th>姓名</th><th class="text-end">待克服題數</th><th>最近更新</th></tr></thead><tbody>';
+  ss.forEach((s,i)=>{
+    const last=Math.max(...s.list.map(r=>r[8]));
+    h+=`<tr class="bk-row" style="cursor:pointer" data-i="${i}"><td>${escH(s.cls)}</td><td>${escH(s.seat)}</td><td class="fw-bold">▸ ${escH(s.name)}</td><td class="text-end">${s.list.length}</td><td class="small text-muted">${fmtT(last)}</td></tr>`;
+    h+=`<tr id="bk-sub-${i}" hidden><td colspan="5" class="bg-light"><table class="table table-sm mb-0"><thead><tr><th>年級學期</th><th>單元</th><th>題目</th><th class="text-end">已答對</th></tr></thead><tbody>${s.list.map(r=>`<tr><td class="text-nowrap">${escH(r[3])}${r[4]?'（挑戰）':''}</td><td>${escH(r[5])}</td><td>${escH(r[6])}</td><td class="text-end">${r[7]}/2</td></tr>`).join('')}</tbody></table></td></tr>`;
+  });
+  box.innerHTML=h+'</tbody></table></div>';
+  box.querySelectorAll('.bk-row').forEach(tr=>tr.onclick=()=>{const sub=document.getElementById('bk-sub-'+tr.dataset.i);sub.hidden=!sub.hidden;tr.cells[2].textContent=(sub.hidden?'▸ ':'▾ ')+ss[tr.dataset.i].name;});
+}
+document.getElementById('bkClass').addEventListener('change',renderBook);
+document.getElementById('bkName').addEventListener('input',renderBook);
 async function loadClasses(){
   const box=document.getElementById('clsList');box.innerHTML='<span class="text-muted small">載入中…</span>';
   try{
     const res=await gasPost({action:'listClasses',pw:getPw()});
     if(!Array.isArray(res)||res.error){box.innerHTML='<span class="text-danger small">載入失敗</span>';return;}
+    const valid=res.filter(r=>/^[一二三四五六][甲乙丙丁]$/.test(r.cls)||r.cls==='全校');
+    res.length=0;res.push(...valid);
     if(!res.length){box.innerHTML='<span class="text-muted small">找不到班級資料（請先執行「建立班級密碼」）</span>';return;}
     box.innerHTML='';
     res.forEach(r=>{
       const row=document.createElement('div');row.className='d-flex align-items-center gap-2 mb-2';
       const badge=r.hasCustomPw
         ?'<span class="badge bg-warning text-dark">已設自訂密碼</span>'
-        :'<span class="badge bg-secondary">預設 001</span>';
+        :(r.cls==='全校'?'':'<span class="badge bg-secondary">預設 001</span>');   // 全校不顯示預設密碼
       row.innerHTML=`<span style="width:60px;font-weight:600">${r.cls}</span>${badge}`;
       if(r.hasCustomPw){
         const btn=document.createElement('button');btn.className='btn btn-sm btn-outline-danger ms-auto';btn.textContent='重設為 001';

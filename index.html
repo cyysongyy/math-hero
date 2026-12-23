@@ -451,6 +451,21 @@
     bookSave(mine);
     return { added, grad };
   }
+  // 錯題本雲端同步：登入時以雲端為準，交卷後整本上傳
+  async function bookPush() {
+    if (!player) return;
+    const m = bookAll(), entries = Object.keys(m).map(k => Object.assign({ k }, m[k]));
+    await call({ action: 'book', cls: player.cls, seat: player.seat, name: player.name, entries }, 15000);
+  }
+  async function bookPull() {
+    const t = await call({ action: 'bookget', cls: player.cls, seat: player.seat }, 10000);
+    let r = null; try { r = JSON.parse(t); } catch (e) { return; }
+    if (!r || !r.ok) return;
+    if (r.exists) {
+      const m = {}; r.entries.forEach(e => { m[e.k] = { g: e.g, h: e.h, u: e.u, raw: e.raw, c: e.c, t: e.t }; });
+      bookSave(m);
+    } else if (Object.keys(bookAll()).length) bookPush();
+  }
   function bookBanner() {
     const n = bookList().length, b = $('book-banner');
     b.textContent = n ? '📕 你的錯題本還有 ' + n + ' 題等你挑戰！選好年級後，點最上面的「我的錯題本」練習，同一題答對 2 次就能畢業。' : '';
@@ -498,6 +513,7 @@
     }
     player = { name, cls, seat: String(seat) };
     startBeat();
+    await bookPull();
     goHome();
   }
   function leave() {
@@ -680,6 +696,7 @@
     if (ks.length) wp.append(el('p', null, el('b', null, '📌 建議複習的概念：'), ks.join('、')));
     $('btn-retry-wrong').classList.toggle('hidden', wrong.length === 0);
     const bk = bookUpdate(results), rb = $('r-book'); rb.textContent = '';
+    bookPush();
     if (bk.added || bk.grad) rb.append(el('div', { class: 'booknote' },
       (bk.added ? '📕 有 ' + bk.added + ' 題放進你的錯題本。' : '') + (bk.grad ? '🎓 有 ' + bk.grad + ' 題從錯題本畢業了，太棒了！' : '')));
     lastRun = { wrong };
