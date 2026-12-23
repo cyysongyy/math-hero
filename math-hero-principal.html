@@ -73,6 +73,7 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
       <button class="tab-btn" id="tbScores" onclick="switchTab('scores')">📊 全校成績</button>
       <button class="tab-btn" id="tbAnnounce" onclick="switchTab('announce')">📢 公告欄</button>
       <button class="tab-btn" id="tbPwmgr" onclick="switchTab('pwmgr')">🔑 老師密碼</button>
+      <button class="tab-btn" id="tbBook" onclick="switchTab('book')">📕 學生錯題本</button>
     </div>
     <div id="tabHonor">
       <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
@@ -132,6 +133,16 @@ body{background:#f0f4f8;font-family:"Microsoft JhengHei",sans-serif;min-height:1
         </div>
       </div>
       </div>
+    </div>
+    <div id="tabBook" hidden>
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+        <select id="bkClass" class="form-select form-select-sm" style="max-width:140px"><option value="">全部班級</option></select>
+        <input id="bkName" class="form-control form-control-sm" style="max-width:160px" placeholder="搜尋姓名">
+        <button class="btn btn-sm btn-primary" onclick="loadBook(true)">重新載入</button>
+        <span class="small text-muted" id="bkInfo"></span>
+      </div>
+      <div class="small text-muted mb-2">每位學生目前還沒畢業的錯題（同一題答對 2 次就會畢業）。點學生列可展開題目。資料在學生登入或交卷時同步到雲端。</div>
+      <div id="bkBox"></div>
     </div>
     <div id="tabAnnounce" hidden>
       <div class="row g-3">
@@ -270,10 +281,11 @@ document.getElementById('annText').addEventListener('input',updatePreview);
 async function saveAnnounce(){try{const res=await gasPost({action:'saveAnnouncement',text:document.getElementById('annText').value,pw:getPw()});if(res.error==='unauthorized'){doLogout();alert('登入已失效，請重新登入。');return;}const el=document.getElementById('annSaved');el.hidden=false;setTimeout(()=>el.hidden=true,3000);}catch(e){alert('儲存失敗：'+e.message);}}
 function fillAnnounceFromHonor(){const sem=document.getElementById('semSel').value,semLabel=sem==='all'?'本學期':sem;let lines=[`🎉 ${semLabel} — 數學英雄榮譽券得主名單\n`,'以下同學各獲得 10 張榮譽券（可換 1 次扭蛋）：\n'];const classOrder=['一甲','一乙','二甲','二乙','三甲','三乙','四甲','四乙','五甲','五乙','六甲','六乙'];Object.keys(honorWinners).sort((a,b)=>{const ia=classOrder.indexOf(a),ib=classOrder.indexOf(b);return(ia>=0&&ib>=0)?ia-ib:a.localeCompare(b,'zh-TW');}).forEach(c=>{const w=honorWinners[c];lines.push(`【${c}】`);if(w.top)lines.push(`  🏆 總分冠軍：${w.top[0]}`);if(w.avg)lines.push(`  🎯 平均冠軍：${w.avg.who.map(x=>x.name).join('、')}（${w.avg.value} 分）`);if(w.improved&&w.improved.gain>0)lines.push(`  📈 進步最多：${w.improved.name}`);lines.push('');});const sw=schoolWinners,names=r=>r.who.map(x=>x.cls+' '+x.name).join('、');if(sw.total)lines.push(`👑 全校總分冠軍：${names(sw.total)}`);if(sw.avg)lines.push(`🌟 全校平均最高分冠軍：${names(sw.avg)}（${sw.avg.value} 分）`);lines.push('');lines.push('恭喜以上同學！歡迎到校長室換取扭蛋。');document.getElementById('annText').value=lines.join('\n');updatePreview();}
 function switchTab(tab){
-  ['honor','scores','announce','pwmgr'].forEach(t=>{
+  ['honor','scores','announce','pwmgr','book'].forEach(t=>{
     document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).hidden=(t!==tab);
     document.getElementById('tb'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab);
   });
+  if(tab==='book'&&!bkRows)loadBook();
   if(tab==='pwmgr'){if(!document.getElementById('clsList').hasChildNodes())loadClasses();loadVisits();}
 }
 const escH=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -297,6 +309,35 @@ async function loadVisits(){
   box.innerHTML=h;
   box.querySelectorAll('.visit-row').forEach(tr=>tr.onclick=()=>{const sub=document.getElementById('visit-sub-'+tr.dataset.i);sub.hidden=!sub.hidden;tr.cells[0].textContent=(sub.hidden?'▸ ':'▾ ')+res.classes[tr.dataset.i].cls;});
 }
+let bkRows=null;
+async function loadBook(force){
+  const box=document.getElementById('bkBox');box.innerHTML='<span class="text-muted small">載入中…</span>';
+  let res;
+  try{res=await gasPost({action:'bookreport',role:'principal',pw:getPw()});}catch(e){box.innerHTML='<span class="text-danger small">連不上後端</span>';return;}
+  if(!res||!res.ok){box.innerHTML='<span class="text-danger small">還讀不到錯題本：請確認 Apps Script 已更新並部署新版本。（'+escH(res&&res.err||'無回應')+'）</span>';return;}
+  bkRows=res.rows;
+  const sel=document.getElementById('bkClass');
+  if(sel.options.length<=1)[...new Set(bkRows.map(r=>r[0]))].sort().forEach(c=>sel.append(new Option(c,c)));
+  renderBook();
+}
+function renderBook(){
+  const box=document.getElementById('bkBox'),cl=document.getElementById('bkClass').value,nm=document.getElementById('bkName').value.trim();
+  const m={};
+  (bkRows||[]).forEach(r=>{if(cl&&r[0]!==cl)return;if(nm&&r[2].indexOf(nm)<0)return;const k=r[0]+'|'+r[1];(m[k]=m[k]||{cls:r[0],seat:r[1],name:r[2],list:[]}).list.push(r);});
+  const ss=Object.values(m).sort((a,b)=>b.list.length-a.list.length||(a.cls+a.seat).localeCompare(b.cls+b.seat));
+  document.getElementById('bkInfo').textContent=ss.length+' 位學生有錯題，共 '+ss.reduce((n,s)=>n+s.list.length,0)+' 題';
+  if(!ss.length){box.innerHTML='<div class="text-muted small">目前沒有錯題紀錄。</div>';return;}
+  let h='<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>班級</th><th>座號</th><th>姓名</th><th class="text-end">待克服題數</th><th>最近更新</th></tr></thead><tbody>';
+  ss.forEach((s,i)=>{
+    const last=Math.max(...s.list.map(r=>r[8]));
+    h+=`<tr class="bk-row" style="cursor:pointer" data-i="${i}"><td>${escH(s.cls)}</td><td>${escH(s.seat)}</td><td class="fw-bold">▸ ${escH(s.name)}</td><td class="text-end">${s.list.length}</td><td class="small text-muted">${fmtT(last)}</td></tr>`;
+    h+=`<tr id="bk-sub-${i}" hidden><td colspan="5" class="bg-light"><table class="table table-sm mb-0"><thead><tr><th>年級學期</th><th>單元</th><th>題目</th><th class="text-end">已答對</th></tr></thead><tbody>${s.list.map(r=>`<tr><td class="text-nowrap">${escH(r[3])}${r[4]?'（挑戰）':''}</td><td>${escH(r[5])}</td><td>${escH(r[6])}</td><td class="text-end">${r[7]}/2</td></tr>`).join('')}</tbody></table></td></tr>`;
+  });
+  box.innerHTML=h+'</tbody></table></div>';
+  box.querySelectorAll('.bk-row').forEach(tr=>tr.onclick=()=>{const sub=document.getElementById('bk-sub-'+tr.dataset.i);sub.hidden=!sub.hidden;tr.cells[2].textContent=(sub.hidden?'▸ ':'▾ ')+ss[tr.dataset.i].name;});
+}
+document.getElementById('bkClass').addEventListener('change',renderBook);
+document.getElementById('bkName').addEventListener('input',renderBook);
 async function loadClasses(){
   const box=document.getElementById('clsList');box.innerHTML='<span class="text-muted small">載入中…</span>';
   try{
